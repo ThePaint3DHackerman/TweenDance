@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TweenDance VST3 v1.1</title>
+<title>TweenDance VST3 v1.2</title>
 <style>
 :root{
   --bg:#282e33;--panel:#31383e;--panel2:#23282d;--bd:#1b2024;--hi:#465058;
@@ -12,26 +12,19 @@
 *{box-sizing:border-box;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:12px/1.3 "Segoe UI",system-ui,sans-serif}
 
-/* Transparent overlay mode when character is dragged out of the plugin window */
 body.overlay-mode, body.overlay-mode html { background:transparent !important; }
 body.overlay-mode .app { display:block; border:none; background:transparent !important; }
 body.overlay-mode .ctrl { display:none !important; }
-body.overlay-mode .stage-wrap {
-  width:100%; height:100%; border:none;
-  background:transparent !important;
-}
-body.overlay-mode .stage-hud { display:none !important; }
-body.overlay-mode #dock-notice { display:none !important; }
+body.overlay-mode .stage-wrap { width:100%; height:100%; border:none; background:transparent !important; }
+body.overlay-mode .stage-hud, body.overlay-mode #dock-notice, body.overlay-mode .stage-tip { display:none !important; }
 #cv.grabbable { cursor:grab; }
 #cv.grabbing  { cursor:grabbing; }
 
-/* Main plugin layout — widened and balanced so ALL buttons and ALL 4 faders fit with zero clipping */
 .app{display:grid;grid-template-columns:minmax(235px,34%) 1fr;height:100%;border:1px solid var(--bd)}
 .stage-wrap{position:relative;background:radial-gradient(circle at 50% 42%,#363f47 0%,#23282d 85%);border-right:1px solid var(--bd);overflow:hidden}
 #cv{width:100%;height:100%;display:block}
 .stage-hud{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mu);pointer-events:none}
 .stage-tip{position:absolute;left:8px;top:6px;font-size:10px;color:rgba(215,222,228,.65);background:rgba(20,24,28,.45);padding:2px 6px;border-radius:3px;pointer-events:none}
-body.overlay-mode .stage-tip{display:none}
 .beat-dots{display:flex;gap:4px}
 .beat-dot{width:8px;height:8px;border-radius:50%;background:#1e2327;border:1px solid #444e56;transition:transform .06s}
 .beat-dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);transform:scale(1.25)}
@@ -205,10 +198,25 @@ input.vfader::-webkit-slider-thumb{
 
   const $ = s => document.querySelector(s);
   const RAD = Math.PI / 180;
-  let apiSeq = 0;
-  function callHostApi(path) {
-    if (!hasDAWBridge && !window.location.hostname.includes('juce')) return;
-    fetch(path + (++apiSeq), { cache: 'no-store' }).catch(() => {});
+
+  function emitHost(eventName, payload) {
+    try {
+      if (window.__JUCE__ && window.__JUCE__.backend && typeof window.__JUCE__.backend.emitEvent === 'function') {
+        window.__JUCE__.backend.emitEvent(eventName, payload === undefined ? {} : payload);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    const chunk = 0x8000;
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
   }
 
   let toastTimer = null;
@@ -218,8 +226,8 @@ input.vfader::-webkit-slider-thumb{
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 4500);
   }
 
-  // --- SHARED SETTINGS & CROSS-WINDOW SYNC (Main <-> Floating Overlay) ---
-  const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tweendance-sync-v11') : null;
+  // --- SHARED SETTINGS & PERSISTENCE (C++ AudioProcessor + Cross-Window BroadcastChannel) ---
+  const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tweendance-sync-v12') : null;
   const settings = {
     danceId: 'stepping',
     autoSwitch: 4,
@@ -236,9 +244,25 @@ input.vfader::-webkit-slider-thumb{
   };
   let lastCustomGlbBuf = null;
   let lastCustomGlbName = '';
+  let saveStateTimer = null;
 
-  function broadcastState() {
-    if (!syncChannel || IS_OVERLAY) return;
+  function persistStateToHost() {
+    if (IS_OVERLAY) return;
+    clearTimeout(saveStateTimer);
+    saveStateTimer = setTimeout(() => {
+      emitHost('saveState', JSON.stringify(settings));
+    }, 60);
+  }
+
+  function persistDancesToHost() {
+    if (IS_OVERLAY) return;
+    emitHost('saveDances', JSON.stringify(customDances.map(d => ({ id: d.id, name: d.name, project: d.project }))));
+  }
+
+  function broadcastState(saveToHost = true) {
+    if (IS_OVERLAY) return;
+    if (saveToHost) persistStateToHost();
+    if (!syncChannel) return;
     syncChannel.postMessage({
       type: 'state',
       settings,
@@ -285,7 +309,6 @@ input.vfader::-webkit-slider-thumb{
   reflectGroup.position.y = -2.48;
   scene.add(reflectGroup);
 
-  // Cute floating '?' question-mark sprites shown while character is grabbed & confused
   function makeQuestionMarkSprite(colorHex) {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 128;
@@ -648,7 +671,6 @@ input.vfader::-webkit-slider-thumb{
 
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    // In overlay mode, clicking anywhere near/on the buddy grabs him; in main mode, raycast the character
     const hit = IS_OVERLAY ? true : hitTestCharacter(e.clientX, e.clientY);
     if (!hit) return;
 
@@ -659,7 +681,7 @@ input.vfader::-webkit-slider-thumb{
     canvas.classList.add('grabbing');
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
-    callHostApi(IS_OVERLAY ? '/api/grab/start/float/' : '/api/grab/start/main/');
+    emitHost('grabStart', { fromOverlay: IS_OVERLAY });
   });
 
   function endLocalGrab() {
@@ -667,7 +689,7 @@ input.vfader::-webkit-slider-thumb{
     localGrab = false;
     localVx = 0; localVy = 0;
     canvas.classList.remove('grabbing');
-    callHostApi('/api/grab/end/');
+    emitHost('grabEnd', {});
   }
 
   canvas.addEventListener('pointerup', endLocalGrab);
@@ -746,14 +768,12 @@ input.vfader::-webkit-slider-thumb{
     { id: 'rubber',   name: 'Rubber Transform' }
   ];
 
-  // Confused dangling animation while clicked / dragged!
   function computeConfusedGrabPose(tSec, vx, vy) {
     const pose = resetPoseArray();
     const idx = p => parts.indexOf(p);
     const swingZ = Math.max(-34, Math.min(34, vx * 1.45));
     const swingX = Math.max(-24, Math.min(24, -vy * 0.9));
 
-    // Gently dangling & slightly stretched vertically while held up
     pose[0][0] = Math.sin(tSec * 4.5) * 0.04;
     pose[0][1] = 0.08 + Math.sin(tSec * 5.2) * 0.04;
     pose[0][3] = 8 + swingX;
@@ -763,7 +783,6 @@ input.vfader::-webkit-slider-thumb{
     pose[0][7] = 1.09;
     pose[0][8] = 0.94;
 
-    // Puzzled head: cocked sideways, double-take looking left/right & slightly up
     const h = idx(roleMap.head);
     if (h > 0) {
       const lookCycle = Math.sin(tSec * 2.6);
@@ -773,7 +792,6 @@ input.vfader::-webkit-slider-thumb{
       pose[h][5] = 22 * Math.sin(tSec * 1.6) - swingZ * 0.35;
     }
 
-    // Arms: confused shrug / little mid-air flailing
     const aL = idx(roleMap.armL), aR = idx(roleMap.armR);
     if (aL > 0) {
       pose[aL][5] = 48 + Math.sin(tSec * 11.5) * 18 - swingZ * 0.5;
@@ -786,7 +804,6 @@ input.vfader::-webkit-slider-thumb{
       pose[aR][3] = -14 + Math.cos(tSec * 9.0) * 12;
     }
 
-    // Legs: dangling & kicking gently in mid-air
     const lL = idx(roleMap.legL), lR = idx(roleMap.legR);
     if (lL > 0) {
       pose[lL][3] = 12 + Math.sin(tSec * 9.5) * 26;
@@ -950,11 +967,11 @@ input.vfader::-webkit-slider-thumb{
       opt.value = d.id; opt.textContent = d.name;
       sel.appendChild(opt);
     }
-    sel.value = activeDanceId;
+    if (allDances().some(d => d.id === activeDanceId)) sel.value = activeDanceId;
   }
 
   function switchDanceNow(nextId, fromSync = false) {
-    if (nextId === activeDanceId) return;
+    if (!nextId || nextId === activeDanceId) return;
     const prevCustom = customDances.find(d => d.id === activeDanceId);
     const nextCustom = customDances.find(d => d.id === nextId);
     if (prevCustom && !nextCustom) restoreAutoRig();
@@ -962,11 +979,28 @@ input.vfader::-webkit-slider-thumb{
     activeDanceId = nextId;
     settings.danceId = nextId;
     if (!IS_OVERLAY) $('#dance-sel').value = activeDanceId;
-    if (!fromSync) broadcastState();
+    if (!fromSync) broadcastState(true);
   }
 
-  // --- DAW TRANSPORT BRIDGE ---
+  function applySettingsToDom() {
+    if (IS_OVERLAY) return;
+    $('#auto-switch').value = String(settings.autoSwitch);
+    $('#opt-shuffle').checked = !!settings.shuffle;
+    $('#opt-sync').checked = !!settings.syncChanges;
+    $('#opt-visible').checked = !!settings.visible;
+    $('#opt-mirror').checked = !!settings.mirror;
+    $('#opt-solid').checked = !!settings.solid;
+    $('#opt-audio').checked = !!settings.audioBoost;
+    $('#f-blend').value = settings.blend;     $('#v-blend').textContent = Math.round(settings.blend * 100) + '%';
+    $('#f-speed').value = settings.speed;     $('#v-speed').textContent = Number(settings.speed).toFixed(2) + 'x';
+    $('#f-squash').value = settings.squash;   $('#v-squash').textContent = Math.round(settings.squash * 100) + '%';
+    $('#f-reflect').value = settings.reflect; $('#v-reflect').textContent = Math.round(settings.reflect * 100) + '%';
+    refreshDanceDropdown();
+  }
+
+  // --- DAW TRANSPORT BRIDGE (Smooth 60 FPS interpolation between 30Hz C++ ticks) ---
   let hasDAWBridge = false;
+  let lastDawTickTs = performance.now();
   const daw = {
     isPlaying: false, bpm: 128, ppq: 0, barStart: 0, barCount: 0,
     sigNum: 4, sigDen: 4, rms: 0, kick: 0,
@@ -985,7 +1019,7 @@ input.vfader::-webkit-slider-thumb{
       }
     }
     Object.assign(daw, state);
-    // Sync C++ release cleanly back to localGrab
+    lastDawTickTs = performance.now();
     if (!daw.grabbed && localGrab) {
       localGrab = false;
       canvas.classList.remove('grabbing');
@@ -1025,7 +1059,7 @@ input.vfader::-webkit-slider-thumb{
         if (lastCustomGlbBuf) {
           syncChannel.postMessage({ type: 'glb', buffer: lastCustomGlbBuf.slice(0), name: lastCustomGlbName });
         }
-        broadcastState();
+        broadcastState(false);
       }
     };
   }
@@ -1044,28 +1078,31 @@ input.vfader::-webkit-slider-thumb{
       }
     };
 
-    $('#auto-switch').onchange = e => { settings.autoSwitch = parseInt(e.target.value, 10) || 0; broadcastState(); };
-    $('#opt-shuffle').onchange = e => { settings.shuffle = e.target.checked; broadcastState(); };
-    $('#opt-sync').onchange    = e => { settings.syncChanges = e.target.checked; broadcastState(); };
-    $('#opt-visible').onchange = e => { settings.visible = e.target.checked; broadcastState(); };
-    $('#opt-mirror').onchange  = e => { settings.mirror = e.target.checked; broadcastState(); };
-    $('#opt-solid').onchange   = e => { settings.solid = e.target.checked; applySolidShading(); broadcastState(); };
-    $('#opt-audio').onchange   = e => { settings.audioBoost = e.target.checked; broadcastState(); };
+    $('#auto-switch').onchange = e => { settings.autoSwitch = parseInt(e.target.value, 10) || 0; broadcastState(true); };
+    $('#opt-shuffle').onchange = e => { settings.shuffle = e.target.checked; broadcastState(true); };
+    $('#opt-sync').onchange    = e => { settings.syncChanges = e.target.checked; broadcastState(true); };
+    $('#opt-visible').onchange = e => { settings.visible = e.target.checked; broadcastState(true); };
+    $('#opt-mirror').onchange  = e => { settings.mirror = e.target.checked; broadcastState(true); };
+    $('#opt-solid').onchange   = e => { settings.solid = e.target.checked; applySolidShading(); broadcastState(true); };
+    $('#opt-audio').onchange   = e => { settings.audioBoost = e.target.checked; broadcastState(true); };
 
-    $('#opt-ontop').onchange = e => { callHostApi('/api/ontop/' + (e.target.checked ? '1/' : '0/')); };
-    $('#opt-clickthrough').onchange = e => { callHostApi('/api/clickthrough/' + (e.target.checked ? '1/' : '0/')); };
-
+    const sendOverlayConfig = () => {
+      emitHost('overlayConfig', {
+        onTop: $('#opt-ontop').checked,
+        clickThrough: $('#opt-clickthrough').checked,
+        floatSize: parseInt($('#f-floatsize').value, 10) || 270
+      });
+    };
+    $('#opt-ontop').onchange = sendOverlayConfig;
+    $('#opt-clickthrough').onchange = sendOverlayConfig;
     $('#f-floatsize').oninput = e => {
       const sz = parseInt(e.target.value, 10) || 270;
       $('#v-floatsize').textContent = sz + 'px';
-      callHostApi('/api/floatsize/' + sz + '/');
+      sendOverlayConfig();
     };
 
-    $('#btn-popout').onclick = () => {
-      if (daw.floating) callHostApi('/api/dock/');
-      else callHostApi('/api/popout/');
-    };
-    $('#btn-dock-center').onclick = () => callHostApi('/api/dock/');
+    $('#btn-popout').onclick = () => { emitHost(daw.floating ? 'dock' : 'popOut', {}); };
+    $('#btn-dock-center').onclick = () => { emitHost('dock', {}); };
 
     $('#demo-play').onclick = () => {
       demoPlaying = !demoPlaying;
@@ -1084,8 +1121,9 @@ input.vfader::-webkit-slider-thumb{
         lastCustomGlbName = file.name;
         const sc = await loadGLBBuffer(buf);
         buildCharacterFromScene(sc, file.name);
+        emitHost('saveGlb', { name: file.name, b64: arrayBufferToBase64(lastCustomGlbBuf) });
         if (syncChannel) syncChannel.postMessage({ type: 'glb', buffer: lastCustomGlbBuf.slice(0), name: file.name });
-        toast('Loaded model: ' + file.name);
+        toast('Loaded & saved model: ' + file.name);
       } catch (err) { toast('GLB load failed: ' + err.message); }
       e.target.value = '';
     };
@@ -1105,9 +1143,10 @@ input.vfader::-webkit-slider-thumb{
         const id = 'custom_' + Date.now();
         const name = file.name.replace(/\.json$/i, '');
         customDances.push({ id, name, project: proj });
+        persistDancesToHost();
         refreshDanceDropdown();
         switchDanceNow(id);
-        toast('Imported TweenPose dance: ' + name);
+        toast('Imported & saved dance: ' + name);
       } catch (err) { toast('JSON import error: ' + err.message); }
       e.target.value = '';
     };
@@ -1118,9 +1157,9 @@ input.vfader::-webkit-slider-thumb{
         const v = parseFloat(inp.value);
         settings[key] = v;
         out.textContent = fmt(v);
-        broadcastState();
+        broadcastState(true);
       };
-      inp.oninput = upd; upd();
+      inp.oninput = upd;
     };
     bindFader('#f-blend',   '#v-blend',   'blend',   v => Math.round(v * 100) + '%');
     bindFader('#f-speed',   '#v-speed',   'speed',   v => v.toFixed(2) + 'x');
@@ -1134,6 +1173,7 @@ input.vfader::-webkit-slider-thumb{
     requestAnimationFrame(animate);
     const tSec = now * 0.001;
 
+    let renderPpq = daw.ppq;
     if (!hasDAWBridge && !IS_OVERLAY) {
       daw.bpm = Math.max(40, Math.min(240, Number($('#demo-bpm').value) || 128));
       daw.isPlaying = demoPlaying;
@@ -1146,7 +1186,12 @@ input.vfader::-webkit-slider-thumb{
         const ph = demoPpq % 1;
         daw.kick = Math.exp(-ph * 8);
       }
+      renderPpq = daw.ppq;
       demoLastTs = now;
+    } else if (daw.isPlaying) {
+      // Smoothly interpolate beat phase between 30Hz C++ ticks so motion stays silky 60 FPS
+      const elapsedSec = Math.min(0.06, Math.max(0, (now - lastDawTickTs) / 1000));
+      renderPpq = daw.ppq + elapsedSec * (daw.bpm / 60);
     }
 
     const speed = settings.speed;
@@ -1154,8 +1199,7 @@ input.vfader::-webkit-slider-thumb{
     const blend = settings.blend;
     const kick = settings.audioBoost ? daw.kick : 0;
 
-    // Beat / bar tracking & auto-switch (driven by main window, synced to overlay)
-    const beatInt = Math.floor(daw.ppq);
+    const beatInt = Math.floor(renderPpq);
     if (!IS_OVERLAY && daw.isPlaying && beatInt !== lastBeatInt) {
       lastBeatInt = beatInt;
       if (pendingDanceId) {
@@ -1164,7 +1208,7 @@ input.vfader::-webkit-slider-thumb{
       }
       const interval = settings.autoSwitch;
       if (interval > 0) {
-        const block = Math.floor(daw.ppq / interval);
+        const block = Math.floor(renderPpq / interval);
         if (block !== lastSwitchBlock) {
           lastSwitchBlock = block;
           const list = allDances();
@@ -1184,15 +1228,12 @@ input.vfader::-webkit-slider-thumb{
     }
 
     const grabbedNow = isCurrentlyGrabbed();
-    if (wasGrabbed && !grabbedNow) {
-      // Trigger a fun bouncy landing squish right when you let him go!
-      landingBounce = 1.0;
-    }
+    if (wasGrabbed && !grabbedNow) landingBounce = 1.0;
     wasGrabbed = grabbedNow;
     if (landingBounce > 0.005) landingBounce *= 0.86; else landingBounce = 0;
 
     if (!IS_OVERLAY) {
-      const beatInBar = ((Math.floor(daw.ppq - daw.barStart) % daw.sigNum) + daw.sigNum) % daw.sigNum;
+      const beatInBar = ((Math.floor(renderPpq - daw.barStart) % daw.sigNum) + daw.sigNum) % daw.sigNum;
       const dots = $('#beat-dots').children;
       for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', daw.isPlaying && !grabbedNow && i === beatInBar);
       $('#hud-mode').textContent = grabbedNow
@@ -1202,12 +1243,10 @@ input.vfader::-webkit-slider-thumb{
           : `IDLE · ${Math.round(daw.bpm)} BPM`);
     }
 
-    // Decide whether THIS viewport should show the character
     const showCharHere = settings.visible && (IS_OVERLAY ? !!daw.floating : !daw.floating);
     stageGroup.visible = showCharHere;
     stageGroup.scale.x = settings.mirror ? -1 : 1;
 
-    // Floating '?' marks while grabbed!
     confusedGroup.visible = showCharHere && grabbedNow;
     if (confusedGroup.visible) {
       qLeft.position.y  = 1.38 + Math.sin(tSec * 7.0) * 0.09;
@@ -1227,18 +1266,17 @@ input.vfader::-webkit-slider-thumb{
       } else {
         const custom = customDances.find(d => d.id === activeDanceId);
         if (custom) {
-          target = evalTweenPoseJSON(custom.project, daw.ppq, speed);
-          const ph = ((daw.ppq * speed) % 1 + 1) % 1;
+          target = evalTweenPoseJSON(custom.project, renderPpq, speed);
+          const ph = ((renderPpq * speed) % 1 + 1) % 1;
           const imp = Math.exp(-ph * 6.5) * 0.16 * squash * (1 + kick * 0.5);
           target[0][7] *= (1 - imp);
           target[0][6] *= (1 + imp * 0.6);
           target[0][8] *= (1 + imp * 0.6);
         } else {
-          target = computeProceduralDance(activeDanceId, daw.ppq * speed, squash, kick);
+          target = computeProceduralDance(activeDanceId, renderPpq * speed, squash, kick);
         }
       }
 
-      // Apply landing bounce squish when dropped!
       if (landingBounce > 0.01) {
         const lb = Math.sin(landingBounce * Math.PI * 2) * landingBounce * 0.34;
         target[0][7] *= Math.max(0.55, 1 - lb);
@@ -1247,7 +1285,6 @@ input.vfader::-webkit-slider-thumb{
         target[0][1] -= Math.max(0, lb * 0.25);
       }
 
-      // Snappy response when grabbed so confused reaction feels instant
       const alpha = grabbedNow ? 0.42 : (1 - Math.pow(blend, 0.45) * 0.92);
       for (let i = 0; i < parts.length; i++) {
         if (!blendPoses[i]) blendPoses[i] = [...target[i]];
@@ -1265,19 +1302,64 @@ input.vfader::-webkit-slider-thumb{
     renderer.render(scene, camera);
   }
 
-  refreshDanceDropdown();
-  fetch('TestbiBasic.glb')
-    .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
-    .then(buf => loadGLBBuffer(buf))
-    .then(sc => buildCharacterFromScene(sc, 'TestbiBasic.glb'))
-    .catch(() => { buildFallbackCharacter(); })
-    .finally(() => {
-      if (IS_OVERLAY && syncChannel) {
-        syncChannel.postMessage({ type: 'requestSync' });
-      }
-    });
+  // --- BOOTSTRAP: Restore C++ persisted state + load model + signal uiReady ---
+  async function boot() {
+    let saved = null;
+    try {
+      const r = await fetch('state.json', { cache: 'no-store' });
+      if (r.ok) saved = await r.json();
+    } catch (_) {}
 
-  requestAnimationFrame(animate);
+    if (saved) {
+      if (saved.ui && typeof saved.ui === 'object') Object.assign(settings, saved.ui);
+      if (Array.isArray(saved.dances)) customDances = saved.dances;
+      if (!IS_OVERLAY) {
+        if (typeof saved.keepInFront === 'boolean') $('#opt-ontop').checked = saved.keepInFront;
+        if (typeof saved.clickThrough === 'boolean') $('#opt-clickthrough').checked = saved.clickThrough;
+        if (typeof saved.floatSize === 'number') {
+          $('#f-floatsize').value = saved.floatSize;
+          $('#v-floatsize').textContent = saved.floatSize + 'px';
+        }
+      }
+    }
+
+    applySettingsToDom();
+
+    let modelLoaded = false;
+    if (saved && saved.hasCustomGlb) {
+      try {
+        const gr = await fetch('custom.glb', { cache: 'no-store' });
+        if (gr.ok) {
+          const buf = await gr.arrayBuffer();
+          lastCustomGlbBuf = buf.slice(0);
+          lastCustomGlbName = saved.customGlbName || 'Custom.glb';
+          buildCharacterFromScene(await loadGLBBuffer(buf), lastCustomGlbName);
+          modelLoaded = true;
+        }
+      } catch (_) {}
+    }
+
+    if (!modelLoaded) {
+      try {
+        const r = await fetch('TestbiBasic.glb');
+        if (!r.ok) throw new Error('missing');
+        buildCharacterFromScene(await loadGLBBuffer(await r.arrayBuffer()), 'TestbiBasic.glb');
+      } catch (_) {
+        buildFallbackCharacter();
+      }
+    }
+
+    if (settings.danceId && allDances().some(d => d.id === settings.danceId)) {
+      switchDanceNow(settings.danceId, true);
+    }
+
+    // Signal C++ that WebView2 DOM & window.__onDAWState are 100% ready (prevents FL Studio freeze!)
+    emitHost('uiReady', { overlay: IS_OVERLAY });
+    if (IS_OVERLAY && syncChannel) syncChannel.postMessage({ type: 'requestSync' });
+    requestAnimationFrame(animate);
+  }
+
+  boot();
 })();
 </script>
 </body>

@@ -46,6 +46,19 @@ public:
 
     TransportSnapshot getTransportSnapshot() const;
 
+    // Thread-safe persistent UI & asset state (survives FL Studio hide/reopen, Wrapper tab switches & .flp save)
+    void setSavedUiStateJson (const juce::String& jsonText);
+    juce::String getSavedUiStateJson() const;
+
+    void setSavedCustomDancesJson (const juce::String& jsonText);
+    juce::String getSavedCustomDancesJson() const;
+
+    void setSavedCustomGlb (const juce::String& fileName, const juce::MemoryBlock& bytes);
+    void clearSavedCustomGlb();
+    bool hasSavedCustomGlb() const;
+    juce::String getSavedCustomGlbName() const;
+    juce::MemoryBlock getSavedCustomGlbBytes() const;
+
 private:
     std::atomic<bool>    aIsPlaying   { false };
     std::atomic<double>  aBpm         { 128.0 };
@@ -60,6 +73,12 @@ private:
     float lpState = 0.0f;
     float lpAlpha = 0.05f;
     float kickEnv = 0.0f;
+
+    mutable juce::CriticalSection stateLock;
+    juce::String savedUiStateJson;
+    juce::String savedCustomDancesJson { "[]" };
+    juce::String savedCustomGlbName;
+    juce::MemoryBlock savedCustomGlbBytes;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TweenDanceAudioProcessor)
 };

@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include <juce_gui_extra/juce_gui_extra.h>
+#include <atomic>
 #include <memory>
 
 class TweenDanceAudioProcessorEditor : public juce::AudioProcessorEditor,
@@ -12,14 +13,16 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void visibilityChanged() override;
 
 private:
     class FloatingStageWindow;
 
     void timerCallback() override;
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url);
+    juce::WebBrowserComponent::Options makeBaseWebOptions (bool isOverlayWindow);
 
-    void handleApiCall (const juce::String& cleanPath);
+    void onUiEvent (const juce::String& eventName, const juce::var& payload, bool fromOverlay);
     void ensureFloatingWindow();
     void popOutAt (juce::Point<int> screenPos);
     void dockBack();
@@ -28,6 +31,10 @@ private:
     TweenDanceAudioProcessor& processorRef;
     std::unique_ptr<juce::WebBrowserComponent> webView;
     std::unique_ptr<FloatingStageWindow> floatingWindow;
+
+    std::atomic<bool> isDestroying { false };
+    std::atomic<bool> mainPageReady { false };
+    std::atomic<bool> floatPageReady { false };
 
     bool isFloating = false;
     bool isGrabbed = false;

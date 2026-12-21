@@ -3,6 +3,12 @@
 #include <cmath>
 #include <algorithm>
 
+namespace
+{
+constexpr uint32_t kStateMagic   = 0x5457444E; // 'TWDN'
+constexpr uint32_t kStateVersion = 1;
+}
+
 TweenDanceAudioProcessor::TweenDanceAudioProcessor()
     : AudioProcessor (BusesProperties()
           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
@@ -32,7 +38,13 @@ void TweenDanceAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // 1. Read DAW playhead transport (audio passes through untouched)
+    // Clear any unused output channels cleanly
+    const auto totalNumInputChannels  = getTotalNumInputChannels();
+    const auto totalNumOutputChannels = getTotalNumOutputChannels();
+    for (int ch = totalNumInputChannels; ch < totalNumOutputChannels; ++ch)
+        buffer.clear (ch, 0, buffer.getNumSamples());
+
+    // 1. Read DAW playhead transport (transparent pass-through)
     if (auto* playHead = getPlayHead())
     {
         if (auto pos = playHead->getPosition())
@@ -54,7 +66,7 @@ void TweenDanceAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         }
     }
 
-    // 2. Analyze stereo RMS + low-end kick envelope
+    // 2. Measure stereo RMS and low-end kick energy
     const int numChannels = buffer.getNumChannels();
     const int numSamples  = buffer.getNumSamples();
     if (numChannels > 0 && numSamples > 0)
@@ -93,8 +105,105 @@ TweenDanceAudioProcessor::TransportSnapshot TweenDanceAudioProcessor::getTranspo
     return s;
 }
 
-void TweenDanceAudioProcessor::getStateInformation (juce::MemoryBlock&) {}
-void TweenDanceAudioProcessor::setStateInformation (const void*, int) {}
+void TweenDanceAudioProcessor::setSavedUiStateJson (const juce::String& jsonText)
+{
+    const juce::ScopedLock sl (stateLock);
+    savedUiStateJson = jsonText;
+}
+
+juce::String TweenDanceAudioProcessor::getSavedUiStateJson() const
+{
+    const juce::ScopedLock sl (stateLock);
+    return savedUiStateJson;
+}
+
+void TweenDanceAudioProcessor::setSavedCustomDancesJson (const juce::String& jsonText)
+{
+    const juce::ScopedLock sl (stateLock);
+    savedCustomDancesJson = jsonText.isNotEmpty() ? jsonText : "[]";
+}
+
+juce::String TweenDanceAudioProcessor::getSavedCustomDancesJson() const
+{
+    const juce::ScopedLock sl (stateLock);
+    return savedCustomDancesJson;
+}
+
+void TweenDanceAudioProcessor::setSavedCustomGlb (const juce::String& fileName, const juce::MemoryBlock& bytes)
+{
+    const juce::ScopedLock sl (stateLock);
+    savedCustomGlbName = fileName;
+    savedCustomGlbBytes = bytes;
+}
+
+void TweenDanceAudioProcessor::clearSavedCustomGlb()
+{
+    const juce::ScopedLock sl (stateLock);
+    savedCustomGlbName.clear();
+    savedCustomGlbBytes.reset();
+}
+
+bool TweenDanceAudioProcessor::hasSavedCustomGlb() const
+{
+    const juce::ScopedLock sl (stateLock);
+    return savedCustomGlbBytes.getSize() > 0;
+}
+
+juce::String TweenDanceAudioProcessor::getSavedCustomGlbName() const
+{
+    const juce::ScopedLock sl (stateLock);
+    return savedCustomGlbName;
+}
+
+juce::MemoryBlock TweenDanceAudioProcessor::getSavedCustomGlbBytes() const
+{
+    const juce::ScopedLock sl (stateLock);
+    return savedCustomGlbBytes;
+}
+
+void TweenDanceAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    const juce::ScopedLock sl (stateLock);
+    juce::MemoryOutputStream out (destData, false);
+    out.writeInt (static_cast<int> (kStateMagic));
+    out.writeInt (static_cast<int> (kStateVersion));
+    out.writeString (savedUiStateJson);
+    out.writeString (savedCustomDancesJson);
+    out.writeString (savedCustomGlbName);
+    out.writeInt64 (static_cast<int64_t> (savedCustomGlbBytes.getSize()));
+    if (savedCustomGlbBytes.getSize() > 0)
+        out.write (savedCustomGlbBytes.getData(), savedCustomGlbBytes.getSize());
+}
+
+void TweenDanceAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    if (data == nullptr || sizeInBytes < 8)
+        return;
+
+    juce::MemoryInputStream in (data, static_cast<size_t> (sizeInBytes), false);
+    const auto magic = static_cast<uint32_t> (in.readInt());
+    const auto version = static_cast<uint32_t> (in.readInt());
+    if (magic != kStateMagic || version != kStateVersion)
+        return;
+
+    const auto uiJson     = in.readString();
+    const auto dancesJson = in.readString();
+    const auto glbName    = in.readString();
+    const auto glbSize    = in.readInt64();
+
+    juce::MemoryBlock glbBytes;
+    if (glbSize > 0 && glbSize <= 64 * 1024 * 1024 && in.getNumBytesRemaining() >= glbSize)
+    {
+        glbBytes.setSize (static_cast<size_t> (glbSize));
+        in.read (glbBytes.getData(), static_cast<int> (glbSize));
+    }
+
+    const juce::ScopedLock sl (stateLock);
+    savedUiStateJson      = uiJson;
+    savedCustomDancesJson = dancesJson.isNotEmpty() ? dancesJson : "[]";
+    savedCustomGlbName    = glbName;
+    savedCustomGlbBytes   = std::move (glbBytes);
+}
 
 juce::AudioProcessorEditor* TweenDanceAudioProcessor::createEditor()
 {
