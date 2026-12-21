@@ -46,7 +46,6 @@ public:
 
     TransportSnapshot getTransportSnapshot() const;
 
-    // Thread-safe persistent UI & asset state (survives FL Studio hide/reopen, Wrapper tab switches & .flp save)
     void setSavedUiStateJson (const juce::String& jsonText);
     juce::String getSavedUiStateJson() const;
 

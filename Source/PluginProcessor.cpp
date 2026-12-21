@@ -38,13 +38,11 @@ void TweenDanceAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // Clear any unused output channels cleanly
     const auto totalNumInputChannels  = getTotalNumInputChannels();
     const auto totalNumOutputChannels = getTotalNumOutputChannels();
     for (int ch = totalNumInputChannels; ch < totalNumOutputChannels; ++ch)
         buffer.clear (ch, 0, buffer.getNumSamples());
 
-    // 1. Read DAW playhead transport (transparent pass-through)
     if (auto* playHead = getPlayHead())
     {
         if (auto pos = playHead->getPosition())
@@ -66,7 +64,6 @@ void TweenDanceAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         }
     }
 
-    // 2. Measure stereo RMS and low-end kick energy
     const int numChannels = buffer.getNumChannels();
     const int numSamples  = buffer.getNumSamples();
     if (numChannels > 0 && numSamples > 0)

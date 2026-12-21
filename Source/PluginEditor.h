@@ -27,6 +27,7 @@ private:
     void popOutAt (juce::Point<int> screenPos);
     void dockBack();
     void applyFloatingOptions();
+    juce::Point<int> getOverlayDimensions() const;
 
     TweenDanceAudioProcessor& processorRef;
     std::unique_ptr<juce::WebBrowserComponent> webView;

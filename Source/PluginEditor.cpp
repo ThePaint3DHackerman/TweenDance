@@ -79,7 +79,7 @@ bool isLeftMouseButtonPhysicallyDown()
 } // namespace
 
 // ==============================================================================
-// Transparent always-on-top desktop overlay hosting the popped-out 3D character
+// Transparent always-on-top desktop overlay hosting the detached 3D viewport
 // ==============================================================================
 class TweenDanceAudioProcessorEditor::FloatingStageWindow : public juce::Component
 {
@@ -93,7 +93,8 @@ public:
         webView = std::make_unique<juce::WebBrowserComponent> (options);
         addAndMakeVisible (*webView);
 
-        setSize (270, 290);
+        const auto dims = owner.getOverlayDimensions();
+        setSize (dims.x, dims.y);
         addToDesktop (juce::ComponentPeer::windowIsTemporary);
         setAlwaysOnTop (true);
 
@@ -153,7 +154,7 @@ private:
 };
 
 // ==============================================================================
-// Shared WebBrowserComponent Options Builder (FL Studio stability hardened)
+// Shared WebBrowserComponent Options Builder
 // ==============================================================================
 juce::WebBrowserComponent::Options
 TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
@@ -170,7 +171,6 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
     };
 
     auto options = juce::WebBrowserComponent::Options{}
-        // CRITICAL FOR FL STUDIO: keeps the page loaded instead of wiping to about:blank when hidden/unfocused!
         .withKeepPageLoadedWhenBrowserIsHidden()
         .withNativeIntegrationEnabled()
         .withEventListener ("uiReady",       bindEvt ("uiReady"))
@@ -197,7 +197,7 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
             juce::WebBrowserComponent::Options::WinWebView2{}
                 .withUserDataFolder (getSharedWebViewDataFolder())
                 .withBackgroundColour (isOverlayWindow ? juce::Colours::transparentBlack
-                                                       : juce::Colour (0xff262c31))
+                                                       : juce::Colour (0xff23282d))
                 .withStatusBarDisabled()
                 .withBuiltInErrorPageDisabled());
    #endif
@@ -218,17 +218,14 @@ TweenDanceAudioProcessorEditor::TweenDanceAudioProcessorEditor (TweenDanceAudioP
     webView->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
 
     setResizable (true, true);
-    setResizeLimits (720, 360, 1440, 920);
-    setSize (880, 440);
+    setResizeLimits (760, 380, 1440, 920);
+    setSize (900, 455);
 
-    // 30Hz C++->JS transport sync (Three.js smoothly renders at 60 FPS using local delta interpolation)
-    // Timer will NOT call evaluateJavascript() until JS explicitly fires "uiReady"!
     startTimerHz (30);
 }
 
 TweenDanceAudioProcessorEditor::~TweenDanceAudioProcessorEditor()
 {
-    // Strict teardown order so FL Studio never crashes on Wrapper tab switch, Reload, or close!
     isDestroying.store (true);
     mainPageReady.store (false);
     floatPageReady.store (false);
@@ -240,7 +237,7 @@ TweenDanceAudioProcessorEditor::~TweenDanceAudioProcessorEditor()
 
 void TweenDanceAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (juce::Colour (0xff262c31));
+    g.fillAll (juce::Colour (0xff23282d));
 }
 
 void TweenDanceAudioProcessorEditor::resized()
@@ -251,13 +248,21 @@ void TweenDanceAudioProcessorEditor::resized()
 
 void TweenDanceAudioProcessorEditor::visibilityChanged()
 {
-    // If the plugin editor is hidden while a grab was in progress inside main window, release safely
     if (! isVisible() && isGrabbed && ! isFloating)
     {
         isGrabbed = false;
         dragVelX = 0.0f;
         dragVelY = 0.0f;
     }
+}
+
+juce::Point<int> TweenDanceAudioProcessorEditor::getOverlayDimensions() const
+{
+    // Generous transparent margin (1.65x x 1.75x) paired with camera z=8.2 prevents edge clipping
+    // during high-energy bounces, wide limbs, and squash-and-stretch deformations.
+    const int w = static_cast<int> (std::round (floatSize * 1.65));
+    const int h = static_cast<int> (std::round (floatSize * 1.75));
+    return { w, h };
 }
 
 void TweenDanceAudioProcessorEditor::ensureFloatingWindow()
@@ -275,10 +280,9 @@ void TweenDanceAudioProcessorEditor::popOutAt (juce::Point<int> screenPos)
     if (floatingWindow == nullptr)
         return;
 
-    const int w = floatSize;
-    const int h = static_cast<int> (std::round (floatSize * 1.08));
-    floatingWindow->setSize (w, h);
-    floatingWindow->setTopLeftPosition (screenPos.x - w / 2, screenPos.y - h / 2);
+    const auto dims = getOverlayDimensions();
+    floatingWindow->setSize (dims.x, dims.y);
+    floatingWindow->setTopLeftPosition (screenPos.x - dims.x / 2, screenPos.y - dims.y / 2);
     floatingWindow->setAlwaysOnTop (keepInFront);
     floatingWindow->setClickThrough (clickThrough && ! isGrabbed);
     floatingWindow->setVisible (true);
@@ -301,10 +305,9 @@ void TweenDanceAudioProcessorEditor::applyFloatingOptions()
     if (floatingWindow == nullptr)
         return;
 
-    const int w = floatSize;
-    const int h = static_cast<int> (std::round (floatSize * 1.08));
+    const auto dims = getOverlayDimensions();
     const auto center = floatingWindow->getBounds().getCentre();
-    floatingWindow->setBounds (center.x - w / 2, center.y - h / 2, w, h);
+    floatingWindow->setBounds (center.x - dims.x / 2, center.y - dims.y / 2, dims.x, dims.y);
     floatingWindow->setAlwaysOnTop (keepInFront);
     floatingWindow->setClickThrough (clickThrough && ! isGrabbed);
 }
@@ -393,7 +396,8 @@ void TweenDanceAudioProcessorEditor::onUiEvent (const juce::String& eventName,
     if (eventName == "popOut")
     {
         const auto edBounds = getScreenBounds();
-        juce::Point<int> spawnPos (std::max (160, edBounds.getX() - floatSize / 2 - 16),
+        const auto dims = getOverlayDimensions();
+        juce::Point<int> spawnPos (std::max (dims.x / 2 + 12, edBounds.getX() - floatSize / 2 - 20),
                                    edBounds.getCentreY());
         isGrabbed = false;
         popOutAt (spawnPos);
@@ -545,7 +549,7 @@ void TweenDanceAudioProcessorEditor::timerCallback()
                 const int w = floatingWindow->getWidth();
                 const int h = floatingWindow->getHeight();
                 floatingWindow->setTopLeftPosition (mousePos.x - w / 2,
-                                                    mousePos.y - static_cast<int> (h * 0.42f));
+                                                    mousePos.y - static_cast<int> (h * 0.47f));
             }
         }
     }
