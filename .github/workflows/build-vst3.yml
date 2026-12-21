@@ -1,0 +1,45 @@
+name: Build TweenDance VST3 (Windows)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Microsoft WebView2 NuGet package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ github.workspace }}/webview2_pkg" | Out-Null
+          nuget install Microsoft.Web.WebView2 -OutputDirectory "${{ github.workspace }}/webview2_pkg"
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+            -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ github.workspace }}/webview2_pkg"
+
+      - name: Build VST3 & Standalone (Release)
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target TweenDance_VST3 TweenDance_Standalone --parallel
+
+      - name: Package VST3 & Standalone
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse "build/TweenDance_artefacts/Release/VST3/TweenDance.vst3" "dist/TweenDance.vst3"
+          Copy-Item "build/TweenDance_artefacts/Release/Standalone/TweenDance.exe" "dist/TweenDance.exe"
+          Compress-Archive -Path "dist/*" -DestinationPath "TweenDance-Windows-VST3.zip" -Force
+
+      - name: Upload TweenDance VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TweenDance-Windows-VST3
+          path: TweenDance-Windows-VST3.zip
