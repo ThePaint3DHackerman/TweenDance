@@ -6,31 +6,32 @@
 <title>TweenDance</title>
 <style>
 :root{
-  --fl-bg:#353c42;
-  --fl-bg-dark:#2b3136;
-  --fl-bg-deep:#22272b;
-  --fl-border:#1b2024;
-  --fl-hi:#475058;
-  --fl-tx:#d6dde3;
-  --fl-mu:#939fa8;
-  --fl-orange:#e68a2e;
-  --fl-blue:#5c9ce6;
+  --fl-bg:#31373b;
+  --fl-well:#2d3337;
+  --fl-dark:#252a2e;
+  --fl-deep:#1e2326;
+  --fl-bd:#1b2024;
+  --fl-hi:#42494f;
+  --fl-tx:#cfd6dc;
+  --fl-mu:#8c969e;
+  --fl-orange:#ffa830;
+  --fl-blue:#6ea3db;
 }
 *{box-sizing:border-box;user-select:none}
 html,body{
   margin:0;height:100%;overflow:hidden;
   background:var(--fl-bg);color:var(--fl-tx);
-  font:12px/1.3 "Segoe UI",Tahoma,system-ui,sans-serif;
+  font:11px/1.25 "Segoe UI","Trebuchet MS",Tahoma,sans-serif;
+  -webkit-font-smoothing:antialiased;
 }
 
-/* Custom FL-style dark scrollbar (never shows bright white Windows bar) */
-::-webkit-scrollbar{width:7px;height:7px}
-::-webkit-scrollbar-track{background:#262b30}
-::-webkit-scrollbar-thumb{background:#4a535c;border-radius:3px}
-::-webkit-scrollbar-thumb:hover{background:#5c6772}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#252a2e}
+::-webkit-scrollbar-thumb{background:#485057;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#5a646d}
 
 /* =====================================================================
-   OVERLAY MODE (Transparent floating 3D character window)
+   OVERLAY MODE (Transparent floating 3D character)
    ===================================================================== */
 body.overlay-mode, body.overlay-mode html { background:transparent !important; }
 body.overlay-mode .fl-panel { display:none !important; }
@@ -41,212 +42,246 @@ body.overlay-mode #overlay-stage { display:block; }
 #cv.grabbing  { cursor:grabbing; }
 
 /* =====================================================================
-   MAIN CONTROL PANEL (Official FL Studio / Fruity Dance Minimalist Look)
+   PIXEL-MATCHED FRUITY DANCE CONTROL PANEL (#31373b)
    ===================================================================== */
 .fl-panel{
-  display:flex;flex-direction:column;height:100%;
+  display:flex;flex-direction:column;height:100%;width:100%;
   background:var(--fl-bg);
-  border-top:1px solid #424b52;
-  padding:10px 14px 8px;
-  gap:8px;
+  border-top:1px solid #3c4348;
+  padding:8px 12px 6px;
+  gap:5px;
   overflow-y:auto;overflow-x:hidden;
 }
 
-/* Top bar — Fruity Dance layout: "Dance move [Dropdown] [Folder] [+JSON]" */
+/* Top bar: Dance move [Dropdown] [Folder] [+.json] */
 .fl-top{
-  display:flex;align-items:center;gap:6px;
+  display:flex;align-items:center;gap:5px;min-width:0;
 }
 .fl-top-label{
-  font-size:13px;color:var(--fl-tx);white-space:nowrap;margin-right:2px;font-weight:400;
+  font-size:12px;color:var(--fl-tx);white-space:nowrap;margin-right:2px;font-weight:400;letter-spacing:.01em;
 }
 .fl-select-wrap{
-  position:relative;flex:1;min-width:130px;max-width:250px;
+  position:relative;flex:1;min-width:110px;max-width:210px;
 }
 .fl-select{
-  width:100%;height:24px;padding:0 22px 0 8px;
-  background:var(--fl-bg-dark);color:var(--fl-tx);
-  border:1px solid #1e2327;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.04);
-  border-radius:2px;font:12.5px "Segoe UI",system-ui,sans-serif;
+  width:100%;height:22px;padding:0 18px 0 7px;
+  background:linear-gradient(180deg,#2b3034 0%,#21262a 100%);
+  color:#d6dde3;
+  border:1px solid #1b2024;
+  box-shadow:inset 0 1px 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.05);
+  border-radius:1px;
+  font:12px "Segoe UI",Tahoma,sans-serif;
   appearance:none;-webkit-appearance:none;cursor:pointer;outline:none;
 }
-.fl-select:hover{border-color:#4c565f}
+.fl-select:hover{border-color:#49525a}
 .fl-select-wrap::after{
-  content:"";position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  border-left:4px solid #7f8c96;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;
+  content:"";position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border-left:4px solid #7d878f;border-top:3px solid transparent;border-bottom:3px solid transparent;
   pointer-events:none;
 }
 .fl-icon-btn{
-  height:24px;min-width:26px;padding:0 6px;
-  display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  background:#2d3338;color:var(--fl-tx);
-  border:1px solid #1d2226;border-radius:2px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
-  cursor:pointer;font-size:11px;white-space:nowrap;
+  height:22px;min-width:24px;padding:0 6px;
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  background:linear-gradient(180deg,#32383c 0%,#24292d 100%);
+  color:var(--fl-tx);
+  border:1px solid #1b2024;border-radius:1px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.04);
+  cursor:pointer;font-size:10.5px;white-space:nowrap;flex-shrink:0;
 }
-.fl-icon-btn:hover{background:#3a4249;border-color:#505a63}
-.fl-icon-btn:active{background:#252a2f}
-.fl-icon-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fl-icon-btn:hover{background:linear-gradient(180deg,#3b4247 0%,#2c3237 100%);border-color:#4e575f}
+.fl-icon-btn:active{background:#23282c}
+.fl-icon-btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
 
-/* Core Fruity Dance body: LEDs left, vertical FL faders right */
+/* Core Fruity Dance body: LEDs left, 4 slim FL faders right */
 .fl-core{
   display:grid;
-  grid-template-columns:1fr auto;
+  grid-template-columns:minmax(130px,1fr) auto;
   align-items:center;
-  gap:14px;
-  padding:2px 4px 2px 44px;
+  gap:8px;
+  padding:2px 2px 2px 34px;
+  min-width:0;
 }
 .fl-leds{
-  display:flex;flex-direction:column;gap:5px;
+  display:flex;flex-direction:column;gap:4px;min-width:0;
 }
-.fl-led-gap{height:5px}
+.fl-led-gap{height:4px}
 .fl-led-row{
-  display:inline-flex;align-items:center;gap:7px;
-  cursor:pointer;font-size:12px;color:var(--fl-tx);white-space:nowrap;width:max-content;
+  display:inline-flex;align-items:center;gap:6px;
+  cursor:pointer;font-size:11px;color:var(--fl-tx);white-space:nowrap;width:max-content;
 }
 .fl-led-row input{display:none}
+/* Pixel-matched Fruity Dance ringed LED (outer metallic halo + dark inset + coral-orange glow) */
 .fl-led{
-  width:13px;height:13px;border-radius:50%;flex-shrink:0;
-  background:radial-gradient(circle at 38% 35%,#586168 0%,#2b3136 58%,#1d2125 100%);
-  border:1px solid #171b1f;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.15), 0 1px 0 rgba(255,255,255,.05);
+  width:13px;height:13px;border-radius:50%;flex-shrink:0;position:relative;
+  background:radial-gradient(circle at 42% 38%,#4b5258 0%,#2a2f33 62%,#1d2226 100%);
+  border:1px solid #666b6e;
+  box-shadow:inset 0 0 0 1.5px #1e2327, 0 1px 0 rgba(255,255,255,.04);
 }
 .fl-led-row input:checked + .fl-led{
-  background:radial-gradient(circle at 38% 34%,#ffe0be 0%,#f57e36 48%,#b83c10 95%);
-  border-color:#26140c;
-  box-shadow:0 0 6px rgba(245,126,54,.6), inset 0 1px 1px rgba(255,255,255,.45);
+  background:radial-gradient(circle at 40% 35%,#ffd4bc 0%,#f08964 40%,#d95328 74%,#872815 100%);
+  border-color:#686c70;
+  box-shadow:inset 0 0 0 1.5px #3d1d17, 0 0 5px rgba(240,133,96,.5);
 }
 
-/* Authentic FL Studio vertical faders (ticks + colored rail + metallic thumb) */
+/* Authentic Fruity Dance Slim Vertical Faders */
 .fl-faders{
-  display:flex;align-items:flex-start;gap:14px;padding-right:4px;
+  display:flex;align-items:flex-start;gap:6px;flex-shrink:0;
 }
 .fl-fader-col{
-  display:flex;flex-direction:column;align-items:center;gap:5px;width:48px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;width:44px;
 }
 .fl-fader-label{
-  font-size:11.5px;color:var(--fl-tx);white-space:nowrap;
+  font-size:10.5px;color:var(--fl-tx);white-space:nowrap;letter-spacing:.01em;
 }
 .fl-fader-box{
-  position:relative;width:36px;height:122px;cursor:ns-resize;touch-action:none;
+  position:relative;width:36px;height:112px;cursor:ns-resize;touch-action:none;
 }
+/* Subtle recessed rectangular well behind the fader (exact #2d3337 from Fruity Dance) */
+.fl-fader-well{
+  position:absolute;left:50%;top:4px;bottom:4px;width:22px;transform:translateX(-50%);
+  background:var(--fl-well);border-radius:1px;pointer-events:none;
+}
+/* Crisp 1px tick lines */
 .fl-fader-ticks{
-  position:absolute;inset:8px 3px;pointer-events:none;
+  position:absolute;inset:9px 2px;pointer-events:none;
   background:
-    linear-gradient(to right, rgba(16,19,22,.45) 0 10px, transparent 10px 20px, rgba(16,19,22,.45) 20px 30px) 0 0% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 8px,  transparent 8px 22px,  rgba(16,19,22,.45) 22px 30px) 0 25% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(230,138,46,.55) 0 11px, transparent 11px 19px, rgba(230,138,46,.55) 19px 30px) 0 50% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 8px,  transparent 8px 22px,  rgba(16,19,22,.45) 22px 30px) 0 75% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 10px, transparent 10px 20px, rgba(16,19,22,.45) 20px 30px) 0 100% / 100% 1px no-repeat;
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 0% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 9px,  transparent 9px 23px,  #23282c 23px 32px) 0 25% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 50% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 9px,  transparent 9px 23px,  #23282c 23px 32px) 0 75% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 100% / 100% 1px no-repeat;
 }
-.fl-fader-col:not(.has-mid) .fl-fader-ticks{
+.fl-fader-col.has-mid .fl-fader-ticks{
   background:
-    linear-gradient(to right, rgba(16,19,22,.45) 0 10px, transparent 10px 20px, rgba(16,19,22,.45) 20px 30px) 0 0% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 8px,  transparent 8px 22px,  rgba(16,19,22,.45) 22px 30px) 0 25% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 10px, transparent 10px 20px, rgba(16,19,22,.45) 20px 30px) 0 50% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 8px,  transparent 8px 22px,  rgba(16,19,22,.45) 22px 30px) 0 75% / 100% 1px no-repeat,
-    linear-gradient(to right, rgba(16,19,22,.45) 0 10px, transparent 10px 20px, rgba(16,19,22,.45) 20px 30px) 0 100% / 100% 1px no-repeat;
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 0% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 9px,  transparent 9px 23px,  #23282c 23px 32px) 0 25% / 100% 1px no-repeat,
+    linear-gradient(to right, #d99536 0 12px, transparent 12px 20px, #d99536 20px 32px) 0 50% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 9px,  transparent 9px 23px,  #23282c 23px 32px) 0 75% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 100% / 100% 1px no-repeat;
 }
+.fl-fader-col.blue-rail .fl-fader-ticks{
+  background:
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 0% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 9px,  transparent 9px 23px,  #23282c 23px 32px) 0 25% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 11px, transparent 11px 21px, #23282c 21px 32px) 0 50% / 100% 1px no-repeat,
+    linear-gradient(to right, #23282c 0 9px,  transparent 9px 23px,  #23282c 23px 32px) 0 75% / 100% 1px no-repeat,
+    linear-gradient(to right, #6ea3db 0 12px, transparent 12px 20px, #6ea3db 20px 32px) 0 100% / 100% 1px no-repeat;
+}
+/* Slim 2px FL groove (border #20262a, interior #2a3034) */
 .fl-fader-slot{
-  position:absolute;left:50%;top:6px;bottom:6px;width:4px;transform:translateX(-50%);
-  background:#1c2126;border-radius:2px;box-shadow:inset 0 1px 2px #000a;pointer-events:none;
+  position:absolute;left:50%;top:7px;bottom:7px;width:4px;transform:translateX(-50%);
+  background:#2a3034;border:1px solid #20262a;border-radius:1px;pointer-events:none;
 }
+/* 2px glowing colored rail */
 .fl-fader-fill{
-  position:absolute;left:50%;bottom:6px;width:2px;transform:translateX(-50%);
+  position:absolute;left:50%;bottom:8px;width:2px;transform:translateX(-50%);
   background:var(--fl-orange);border-radius:1px;pointer-events:none;
 }
 .fl-fader-col.blue-rail .fl-fader-fill{background:var(--fl-blue)}
+/* Authentic Fruity Dance rounded metallic cap (22x19) */
 .fl-fader-thumb{
-  position:absolute;left:50%;width:22px;height:15px;transform:translate(-50%,-50%);
-  border-radius:2px;pointer-events:none;
-  background:linear-gradient(180deg,#d8dfe5 0%,#9ca7b0 46%,#7e8992 52%,#aeb8c0 100%);
-  border:1px solid #181c20;
-  box-shadow:0 2px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.55);
+  position:absolute;left:50%;width:22px;height:19px;transform:translate(-50%,-50%);
+  border-radius:3px;pointer-events:none;
+  background:linear-gradient(180deg,#b7c0c7 0%,#8d969e 30%,#687077 52%,#7e878f 85%,#9ea7af 100%);
+  border:1px solid #1b2024;
+  box-shadow:0 2px 3px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.3);
 }
 .fl-fader-thumb::after{
-  content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;transform:translateY(-50%);
-  background:#23282d;border-bottom:1px solid rgba(255,255,255,.35);
+  content:"";position:absolute;left:5px;right:5px;top:50%;height:2px;transform:translateY(-50%);
+  background:#23282c;border-bottom:1px solid rgba(255,255,255,.35);border-radius:1px;
 }
 .fl-fader-val{
-  font-size:10px;color:var(--fl-mu);font-variant-numeric:tabular-nums;height:12px;
+  font-size:9.5px;color:#7e8890;font-variant-numeric:tabular-nums;height:11px;line-height:11px;
 }
+.fl-fader-col.dragging .fl-fader-val{color:#e2e8ed}
 
 /* =====================================================================
-   COLLAPSIBLE DRAWERS (Keep main view minimalist, expand advanced tools)
+   COLLAPSIBLE DRAWERS (Minimalist FL-styled bars)
    ===================================================================== */
 .fl-drawers{
-  display:flex;flex-direction:column;gap:4px;
-  border-top:1px solid #282e33;
-  padding-top:6px;
+  display:flex;flex-direction:column;gap:3px;
+  border-top:1px solid #262b2f;
+  padding-top:4px;
 }
 .fl-drawer{
-  background:#2c3238;border:1px solid #22272c;border-radius:2px;overflow:hidden;
+  background:#2a3034;border:1px solid #21262a;border-radius:1px;overflow:hidden;
 }
 .fl-drawer-head{
-  width:100%;height:23px;padding:0 8px;
-  display:flex;align-items:center;gap:6px;
-  background:#2f363c;border:0;color:var(--fl-tx);
-  font:11.5px "Segoe UI",system-ui,sans-serif;cursor:pointer;text-align:left;
+  width:100%;height:20px;padding:0 7px;
+  display:flex;align-items:center;gap:5px;
+  background:linear-gradient(180deg,#30363a 0%,#282d31 100%);
+  border:0;color:var(--fl-tx);
+  font:10.5px "Segoe UI",Tahoma,sans-serif;cursor:pointer;text-align:left;
 }
-.fl-drawer-head:hover{background:#373f46}
+.fl-drawer-head:hover{background:#363d42}
 .fl-arrow{
-  display:inline-block;width:10px;font-size:9px;color:var(--fl-mu);transition:transform .12s;
+  display:inline-block;width:9px;font-size:8px;color:var(--fl-mu);transition:transform .12s;
 }
 .fl-drawer.open .fl-arrow{transform:rotate(90deg);color:var(--fl-orange)}
 .fl-drawer-meta{
-  margin-left:auto;font-size:10.5px;color:var(--fl-mu);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;
+  margin-left:auto;font-size:10px;color:var(--fl-mu);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px;
 }
 .fl-drawer-body{
-  display:none;padding:8px 9px;background:#292f34;border-top:1px solid #22272c;
-  flex-direction:column;gap:7px;
+  display:none;padding:7px 8px;background:#262b2f;border-top:1px solid #1e2326;
+  flex-direction:column;gap:6px;
 }
 .fl-drawer.open .fl-drawer-body{display:flex}
 
 .fl-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.fl-row label.inline{font-size:11.5px;color:var(--fl-mu);white-space:nowrap}
+.fl-row label.inline{font-size:10.5px;color:var(--fl-mu);white-space:nowrap}
 .fl-btn{
-  height:22px;padding:0 8px;background:#353c43;color:var(--fl-tx);
-  border:1px solid #1e2327;border-radius:2px;font-size:11px;cursor:pointer;white-space:nowrap;
+  height:20px;padding:0 7px;
+  background:linear-gradient(180deg,#343b40 0%,#272c30 100%);
+  color:var(--fl-tx);border:1px solid #1b2024;border-radius:1px;
+  font-size:10.5px;cursor:pointer;white-space:nowrap;
 }
-.fl-btn:hover{background:#404850}
-.fl-btn:active{background:#2b3136}
-.fl-btn.del{background:#382b2d;border-color:#4f3236;color:#dfb0b0}
-.fl-btn.del:hover{background:#5d2c30;color:#fff}
+.fl-btn:hover{background:#3e464c}
+.fl-btn:active{background:#24292d}
+.fl-btn.del{background:#36292b;border-color:#4b2e31;color:#dfb2b2}
+.fl-btn.del:hover{background:#5a2a2e;color:#fff}
 
 .fl-range{
-  flex:1;min-width:90px;accent-color:var(--fl-orange);height:14px;cursor:pointer;
+  flex:1;min-width:80px;accent-color:var(--fl-orange);height:12px;cursor:pointer;
 }
 
-/* Cycle Pool checklist inside collapsible drawer */
 .pool-list{
-  max-height:112px;overflow-y:auto;
-  background:#22272b;border:1px solid #1a1e22;border-radius:2px;padding:3px;
+  max-height:105px;overflow-y:auto;
+  background:#1f2428;border:1px solid #181c1f;border-radius:1px;padding:3px;
   display:flex;flex-direction:column;gap:2px;
 }
 .pool-item{
-  display:flex;align-items:center;gap:7px;padding:3px 6px;
-  background:#2b3137;border:1px solid transparent;border-radius:2px;font-size:11.5px;
+  display:flex;align-items:center;gap:6px;padding:2px 6px;
+  background:#2a3034;border:1px solid transparent;border-radius:1px;font-size:11px;
 }
-.pool-item.active-move{border-color:rgba(230,138,46,.65);background:#333432}
-.pool-item.skipped{opacity:.5}
+.pool-item.active-move{border-color:rgba(255,168,48,.55);background:#323432}
+.pool-item.skipped{opacity:.48}
 .pool-item input[type=checkbox]{accent-color:var(--fl-orange);cursor:pointer;margin:0}
 .pool-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pool-tag{font-size:9.5px;padding:0 4px;border-radius:2px;background:#1f2428;color:var(--fl-mu);border:1px solid #323a42}
+.pool-tag{font-size:9px;padding:0 4px;border-radius:1px;background:#1e2327;color:var(--fl-mu);border:1px solid #30373d}
 .pool-tag.custom{color:#8cbef0;border-color:#344f6b}
 
-/* Standalone demo bar (auto-hidden inside FL Studio!) */
 .demo-bar{
-  display:flex;align-items:center;gap:6px;padding-top:2px;font-size:11px;color:var(--fl-mu);
+  display:flex;align-items:center;gap:6px;padding-top:2px;font-size:10.5px;color:var(--fl-mu);
 }
 .demo-bar input[type=number]{
-  width:48px;height:21px;background:#22272b;color:var(--fl-tx);border:1px solid #1a1e22;border-radius:2px;padding:0 5px;font:inherit;
+  width:46px;height:20px;background:#202529;color:var(--fl-tx);border:1px solid #191d20;border-radius:1px;padding:0 4px;font:inherit;
 }
 
 #toast{
-  position:fixed;left:50%;bottom:8px;transform:translateX(-50%);
+  position:fixed;left:50%;bottom:6px;transform:translateX(-50%);
   background:#1d2226;border:1px solid var(--fl-orange);color:#fff;
-  padding:4px 10px;border-radius:2px;font-size:11px;display:none;z-index:20;white-space:nowrap;
+  padding:3px 9px;border-radius:1px;font-size:10.5px;display:none;z-index:20;white-space:nowrap;
+}
+
+/* Automatic compact scaling if Windows DPI narrows the CSS viewport */
+@media (max-width: 470px) {
+  .fl-panel { padding: 6px 8px 5px; }
+  .fl-core { padding-left: 10px; gap: 4px; }
+  .fl-faders { gap: 2px; }
+  .fl-fader-col { width: 38px; }
+  .fl-fader-box { width: 32px; height: 102px; }
+  .fl-fader-thumb { width: 20px; height: 17px; }
 }
 </style>
 <script src="three.js"></script>
@@ -254,10 +289,8 @@ body.overlay-mode #overlay-stage { display:block; }
 </head>
 <body>
 
-<!-- OVERLAY VIEWPORT (only active inside transparent FloatingStageWindow) -->
 <div id="overlay-stage"><canvas id="cv"></canvas></div>
 
-<!-- MAIN CONTROL PANEL (Fruity Dance Minimalist Design — No Dock!) -->
 <div class="fl-panel" id="fl-panel">
   <div class="fl-top">
     <span class="fl-top-label">Dance move</span>
@@ -290,6 +323,7 @@ body.overlay-mode #overlay-stage { display:block; }
       <div class="fl-fader-col" data-key="blend" data-min="0" data-max="1" data-def="0.28">
         <span class="fl-fader-label">Blend</span>
         <div class="fl-fader-box">
+          <div class="fl-fader-well"></div>
           <div class="fl-fader-ticks"></div>
           <div class="fl-fader-slot"></div>
           <div class="fl-fader-fill"></div>
@@ -301,6 +335,7 @@ body.overlay-mode #overlay-stage { display:block; }
       <div class="fl-fader-col has-mid" data-key="speed" data-min="0.25" data-max="2" data-def="1.0">
         <span class="fl-fader-label">Speed</span>
         <div class="fl-fader-box">
+          <div class="fl-fader-well"></div>
           <div class="fl-fader-ticks"></div>
           <div class="fl-fader-slot"></div>
           <div class="fl-fader-fill"></div>
@@ -312,6 +347,7 @@ body.overlay-mode #overlay-stage { display:block; }
       <div class="fl-fader-col" data-key="squash" data-min="0" data-max="2" data-def="1.15">
         <span class="fl-fader-label">Squash</span>
         <div class="fl-fader-box">
+          <div class="fl-fader-well"></div>
           <div class="fl-fader-ticks"></div>
           <div class="fl-fader-slot"></div>
           <div class="fl-fader-fill"></div>
@@ -323,6 +359,7 @@ body.overlay-mode #overlay-stage { display:block; }
       <div class="fl-fader-col blue-rail" data-key="reflect" data-min="0" data-max="1" data-def="0.35">
         <span class="fl-fader-label">Reflect</span>
         <div class="fl-fader-box">
+          <div class="fl-fader-well"></div>
           <div class="fl-fader-ticks"></div>
           <div class="fl-fader-slot"></div>
           <div class="fl-fader-fill"></div>
@@ -333,7 +370,7 @@ body.overlay-mode #overlay-stage { display:block; }
     </div>
   </div>
 
-  <!-- Collapsible Advanced Menus (collapsed by default for clean Fruity Dance footprint) -->
+  <!-- Collapsible Drawers -->
   <div class="fl-drawers">
     <div class="fl-drawer" id="drawer-cycle">
       <button type="button" class="fl-drawer-head" data-drawer="drawer-cycle">
@@ -344,7 +381,7 @@ body.overlay-mode #overlay-stage { display:block; }
       <div class="fl-drawer-body">
         <div class="fl-row">
           <label class="inline" for="auto-switch">Auto-switch</label>
-          <div class="fl-select-wrap" style="max-width:145px">
+          <div class="fl-select-wrap" style="max-width:138px">
             <select class="fl-select" id="auto-switch">
               <option value="0">Off (Manual)</option>
               <option value="1">Every 1 Beat</option>
@@ -362,7 +399,7 @@ body.overlay-mode #overlay-stage { display:block; }
           <button type="button" class="fl-btn" id="pool-all">All</button>
           <button type="button" class="fl-btn" id="pool-builtin">Built-in</button>
           <button type="button" class="fl-btn" id="pool-custom">.json only</button>
-          <span style="margin-left:auto;font-size:10.5px;color:var(--fl-mu)">Uncheck to skip in cycle</span>
+          <span style="margin-left:auto;font-size:10px;color:var(--fl-mu)">Uncheck to skip in cycle</span>
         </div>
         <div class="pool-list" id="pool-list"></div>
       </div>
@@ -379,23 +416,28 @@ body.overlay-mode #overlay-stage { display:block; }
           <button type="button" class="fl-btn" id="btn-glb-2">Load .glb</button>
           <button type="button" class="fl-btn" id="btn-reset-pos">Reset position</button>
           <label class="fl-led-row"><input type="checkbox" id="opt-solid" checked><span class="fl-led"></span>Solid</label>
+          <label class="fl-led-row"><input type="checkbox" id="opt-unlit"><span class="fl-led"></span>Flat / Unlit</label>
           <label class="fl-led-row"><input type="checkbox" id="opt-clickthrough"><span class="fl-led"></span>Click-through</label>
+        </div>
+        <div class="fl-row">
+          <label class="inline" for="f-brightness">Brightness</label>
+          <input class="fl-range" type="range" id="f-brightness" min="0.5" max="1.8" step="0.05" value="1.15">
+          <span style="font-size:10.5px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums" id="v-brightness">115%</span>
         </div>
         <div class="fl-row">
           <label class="inline" for="f-floatsize">Size</label>
           <input class="fl-range" type="range" id="f-floatsize" min="150" max="480" step="10" value="250">
-          <span style="font-size:11px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums" id="v-floatsize">250px</span>
+          <span style="font-size:10.5px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums" id="v-floatsize">250px</span>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Standalone-only test transport (hidden automatically inside FL Studio) -->
   <div class="demo-bar" id="demo-bar">
     <button type="button" class="fl-btn" id="demo-play">Play demo</button>
     <span>BPM</span>
     <input id="demo-bpm" type="number" value="128" min="40" max="240">
-    <span style="margin-left:auto" id="demo-label">Standalone preview</span>
+    <span style="margin-left:auto">Standalone preview</span>
   </div>
 </div>
 
@@ -404,7 +446,10 @@ body.overlay-mode #overlay-stage { display:block; }
 <script>
 (() => {
   'use strict';
-  const IS_OVERLAY = /overlay\.html$/i.test(window.location.pathname) || window.location.search.includes('overlay=1');
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const INSTANCE_ID = URL_PARAMS.get('inst') || 'standalone';
+  const IS_OVERLAY = /overlay\.html$/i.test(window.location.pathname) || URL_PARAMS.get('overlay') === '1';
+
   if (IS_OVERLAY) {
     document.documentElement.style.background = 'transparent';
     document.body.classList.add('overlay-mode');
@@ -437,7 +482,7 @@ body.overlay-mode #overlay-stage { display:block; }
   function toast(msg) {
     if (IS_OVERLAY) return;
     const el = $('#toast'); el.textContent = msg; el.style.display = 'block';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 3500);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 3200);
   }
 
   const PROCEDURAL_DANCES = [
@@ -450,8 +495,11 @@ body.overlay-mode #overlay-stage { display:block; }
     { id: 'rubber',   name: 'Rubber Transform' }
   ];
 
-  // --- SHARED STATE & CROSS-WINDOW SYNC ---
-  const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tweendance-sync-v14') : null;
+  // PER-INSTANCE BroadcastChannel — completely isolates multiple TweenDance instances!
+  const syncChannel = typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('tweendance-inst-' + INSTANCE_ID)
+    : null;
+
   const settings = {
     danceId: 'stepping',
     autoSwitch: 4,
@@ -463,6 +511,8 @@ body.overlay-mode #overlay-stage { display:block; }
     keepInFront: true,
     onDesktop: true,
     solid: true,
+    unlit: false,
+    brightness: 1.15,
     clickThrough: false,
     audioBoost: true,
     floatSize: 250,
@@ -506,7 +556,6 @@ body.overlay-mode #overlay-stage { display:block; }
     return currentModelRigged ? 'rigged .glb' : '.glb';
   }
 
-  // Inspect GLB JSON header quickly without WebGL to detect rigged vs unrigged .glb
   function inspectGlbRigged(buf) {
     try {
       const dv = new DataView(buf);
@@ -544,7 +593,7 @@ body.overlay-mode #overlay-stage { display:block; }
   };
 
   // =========================================================================
-  // PART A: CONTROL PANEL LOGIC (No WebGL canvas — ultra lightweight in FL!)
+  // PART A: FRUITY-DANCE CONTROL PANEL
   // =========================================================================
   let saveStateTimer = null;
   function persistStateToHost() {
@@ -587,12 +636,18 @@ body.overlay-mode #overlay-stage { display:block; }
     requestAnimationFrame(() => {
       const panel = $('#fl-panel');
       if (!panel) return;
-      const needed = Math.ceil(panel.scrollHeight) + 2;
-      emitHost('resizePanel', { height: Math.max(236, Math.min(580, needed)) });
+      // Measure actual unclipped content height (works cleanly at any Windows DPI scale!)
+      const prevOverflow = panel.style.overflow;
+      const prevHeight = panel.style.height;
+      panel.style.height = 'auto';
+      panel.style.overflow = 'visible';
+      const needed = Math.ceil(panel.getBoundingClientRect().height) + 4;
+      panel.style.height = prevHeight;
+      panel.style.overflow = prevOverflow;
+      emitHost('resizePanel', { height: Math.max(232, Math.min(580, needed)) });
     });
   }
 
-  // Custom FL Studio vertical fader logic (click/drag + double-click reset + wheel)
   const faderUpdaters = {};
   function initFlFaders() {
     const formatters = {
@@ -613,9 +668,11 @@ body.overlay-mode #overlay-stage { display:block; }
       const valEl = col.querySelector('.fl-fader-val');
 
       function renderVal(v) {
+        const boxH = box.clientHeight || 112;
+        const pad = 10;
+        const trackH = Math.max(20, boxH - pad * 2);
         const norm = Math.max(0, Math.min(1, (v - min) / (max - min)));
-        const trackH = 122 - 16; // 8px top + 8px bottom margin
-        const yPx = 8 + (1 - norm) * trackH;
+        const yPx = pad + (1 - norm) * trackH;
         thumb.style.top = yPx + 'px';
         fill.style.height = Math.max(0, norm * trackH) + 'px';
         valEl.textContent = formatters[key](v);
@@ -625,8 +682,8 @@ body.overlay-mode #overlay-stage { display:block; }
 
       function setFromClientY(clientY) {
         const r = box.getBoundingClientRect();
-        const pad = 8;
-        const norm = 1 - Math.max(0, Math.min(1, (clientY - (r.top + pad)) / (r.height - pad * 2)));
+        const pad = 10;
+        const norm = 1 - Math.max(0, Math.min(1, (clientY - (r.top + pad)) / Math.max(1, r.height - pad * 2)));
         let v = min + norm * (max - min);
         if (key === 'speed' || key === 'squash') v = Math.round(v * 20) / 20;
         else v = Math.round(v * 100) / 100;
@@ -639,12 +696,14 @@ body.overlay-mode #overlay-stage { display:block; }
       box.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;
         dragging = true;
+        col.classList.add('dragging');
         box.setPointerCapture(e.pointerId);
         setFromClientY(e.clientY);
       });
       box.addEventListener('pointermove', e => { if (dragging) setFromClientY(e.clientY); });
-      box.addEventListener('pointerup', () => { dragging = false; });
-      box.addEventListener('pointercancel', () => { dragging = false; });
+      const endDrag = () => { dragging = false; col.classList.remove('dragging'); };
+      box.addEventListener('pointerup', endDrag);
+      box.addEventListener('pointercancel', endDrag);
       box.addEventListener('dblclick', () => {
         settings[key] = def;
         renderVal(def);
@@ -660,6 +719,12 @@ body.overlay-mode #overlay-stage { display:block; }
       }, { passive: false });
 
       renderVal(settings[key]);
+    });
+
+    window.addEventListener('resize', () => {
+      ['blend', 'speed', 'squash', 'reflect'].forEach(k => {
+        if (faderUpdaters[k]) faderUpdaters[k](Number(settings[k]));
+      });
     });
   }
 
@@ -754,10 +819,13 @@ body.overlay-mode #overlay-stage { display:block; }
     $('#opt-ontop').checked        = !!settings.keepInFront;
     $('#opt-desktop').checked      = !!settings.onDesktop;
     $('#opt-solid').checked        = !!settings.solid;
+    $('#opt-unlit').checked        = !!settings.unlit;
     $('#opt-clickthrough').checked = !!settings.clickThrough;
     $('#opt-shuffle').checked      = !!settings.shuffle;
     $('#opt-audio').checked        = !!settings.audioBoost;
     $('#auto-switch').value        = String(settings.autoSwitch);
+    $('#f-brightness').value       = String(settings.brightness);
+    $('#v-brightness').textContent = Math.round(settings.brightness * 100) + '%';
     $('#f-floatsize').value        = String(settings.floatSize);
     $('#v-floatsize').textContent  = `${settings.floatSize}px`;
     ['blend', 'speed', 'squash', 'reflect'].forEach(k => {
@@ -771,13 +839,11 @@ body.overlay-mode #overlay-stage { display:block; }
   if (!IS_OVERLAY) {
     initFlFaders();
 
-    // Collapsible drawers
     document.querySelectorAll('.fl-drawer-head').forEach(btn => {
       btn.onclick = () => {
         const drawer = $('#' + btn.dataset.drawer);
         if (!drawer) return;
         const willOpen = !drawer.classList.contains('open');
-        // Accordion behavior keeps the panel compact (opening one collapses the other)
         document.querySelectorAll('.fl-drawer').forEach(d => d.classList.remove('open'));
         if (willOpen) drawer.classList.add('open');
         updatePanelHeight();
@@ -802,6 +868,7 @@ body.overlay-mode #overlay-stage { display:block; }
     $('#opt-ontop').onchange   = e => { settings.keepInFront = e.target.checked; sendOverlayFlagsToHost(); broadcastState(true); };
     $('#opt-desktop').onchange = e => { settings.onDesktop = e.target.checked; sendOverlayFlagsToHost(); broadcastState(true); };
     $('#opt-solid').onchange   = e => { settings.solid = e.target.checked; broadcastState(true); };
+    $('#opt-unlit').onchange   = e => { settings.unlit = e.target.checked; broadcastState(true); };
     $('#opt-clickthrough').onchange = e => { settings.clickThrough = e.target.checked; sendOverlayFlagsToHost(); broadcastState(true); };
     $('#opt-shuffle').onchange = e => { settings.shuffle = e.target.checked; broadcastState(true); };
     $('#opt-audio').onchange   = e => { settings.audioBoost = e.target.checked; broadcastState(true); };
@@ -810,6 +877,12 @@ body.overlay-mode #overlay-stage { display:block; }
       settings.autoSwitch = parseInt(e.target.value, 10) || 0;
       broadcastState(true);
       refreshControlPanelUI();
+    };
+
+    $('#f-brightness').oninput = e => {
+      settings.brightness = parseFloat(e.target.value) || 1.15;
+      $('#v-brightness').textContent = Math.round(settings.brightness * 100) + '%';
+      broadcastState(true);
     };
 
     $('#f-floatsize').oninput = e => {
@@ -897,7 +970,6 @@ body.overlay-mode #overlay-stage { display:block; }
       e.target.value = '';
     };
 
-    // Standalone demo transport clock
     $('#demo-play').onclick = () => {
       demoPlaying = !demoPlaying;
       demoLastTs = performance.now();
@@ -931,11 +1003,10 @@ body.overlay-mode #overlay-stage { display:block; }
       };
     }
 
-    // Boot Control Panel
     (async function bootControlPanel() {
       let saved = null;
       try {
-        const r = await fetch('state.json', { cache: 'no-store' });
+        const r = await fetch(`state.json?inst=${encodeURIComponent(INSTANCE_ID)}&t=${Date.now()}`, { cache: 'no-store' });
         if (r.ok) saved = await r.json();
       } catch (_) {}
 
@@ -955,32 +1026,44 @@ body.overlay-mode #overlay-stage { display:block; }
       sendOverlayFlagsToHost();
       emitHost('uiReady', { overlay: false });
       broadcastState(false);
+      updatePanelHeight();
     })();
 
     return;
   }
 
   // =========================================================================
-  // PART B: FLOATING 3D OVERLAY RENDERER (Runs ONLY in /overlay.html)
+  // PART B: FLOATING 3D OVERLAY RENDERER (Bright Studio Lighting + No-Black-Metal Fix)
   // =========================================================================
   const canvas = $('#cv');
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   camera.position.set(0, 0.22, 8.2);
   camera.lookAt(0, 0.04, 0);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4450, 1.08));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
-  keyLight.position.set(2.5, 4.5, 4.0);
-  scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x88bbff, 0.45);
-  rimLight.position.set(-3.0, 2.0, -3.5);
-  scene.add(rimLight);
+  // Bright, vibrant studio lighting rig (eliminates dark/murky shading while preserving crisp 3D form)
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+  const hemiLight    = new THREE.HemisphereLight(0xffffff, 0xd4dde8, 0.85);
+  const keyLight     = new THREE.DirectionalLight(0xffffff, 0.85);
+  keyLight.position.set(2.0, 3.6, 5.5);
+  const fillLight    = new THREE.DirectionalLight(0xf2f6ff, 0.42);
+  fillLight.position.set(-3.2, 1.5, 4.0);
+  scene.add(ambientLight, hemiLight, keyLight, fillLight);
+
+  function updateLighting() {
+    const b = Math.max(0.4, Math.min(2.0, Number(settings.brightness) || 1.15));
+    ambientLight.intensity = 0.68 * b;
+    hemiLight.intensity    = 0.85 * b;
+    keyLight.intensity     = 0.85 * b;
+    fillLight.intensity    = 0.42 * b;
+  }
+  updateLighting();
 
   function makeSoftShadowTexture() {
     const c = document.createElement('canvas');
@@ -1050,9 +1133,19 @@ body.overlay-mode #overlay-stage { display:block; }
     }
   }
 
-  function applySolidShading() {
+  // Apply Solid (wireframe) and Flat/Unlit material modes without losing original textures/colors
+  function applyMaterialModes() {
     const wire = !settings.solid;
-    parts.forEach(p => { if (p.mesh) [].concat(p.mesh.material).forEach(m => { m.wireframe = wire; }); });
+    const useUnlit = !!settings.unlit;
+    parts.forEach(p => {
+      if (!p.mesh) return;
+      if (useUnlit && p.unlitMat) {
+        p.mesh.material = p.unlitMat;
+      } else if (!useUnlit && p.litMat) {
+        p.mesh.material = p.litMat;
+      }
+      [].concat(p.mesh.material).forEach(m => { m.wireframe = wire; });
+    });
   }
 
   function rebuildReflection() {
@@ -1062,9 +1155,8 @@ body.overlay-mode #overlay-stage { display:block; }
     for (let i = 1; i < parts.length; i++) {
       const p = parts[i];
       if (!p.mesh) continue;
-      const mat = Array.isArray(p.mesh.material)
-        ? p.mesh.material.map(m => m.clone())
-        : p.mesh.material.clone();
+      const srcMat = p.litMat || p.mesh.material;
+      const mat = Array.isArray(srcMat) ? srcMat.map(m => m.clone()) : srcMat.clone();
       [].concat(mat).forEach(m => { m.transparent = true; m.opacity = alpha; m.depthWrite = false; });
       const cloneMesh = new THREE.Mesh(p.mesh.geometry, mat);
       reflectGroup.add(cloneMesh);
@@ -1089,6 +1181,9 @@ body.overlay-mode #overlay-stage { display:block; }
     }
   }
 
+  // FIXED Paint 3D GLB LOADER:
+  // Explicitly sets metallicFactor = 0 & roughnessFactor = 0.82 when stripping metallicRoughnessTexture,
+  // preventing Three.js GLTFLoader from defaulting metalness to 1.0 (which made models pitch dark!)
   async function loadGLBBuffer(buf) {
     const dv = new DataView(buf);
     const jl = dv.getUint32(12, true);
@@ -1125,10 +1220,12 @@ body.overlay-mode #overlay-stage { display:block; }
     delete j.extensionsUsed; delete j.extensionsRequired;
     (j.materials || []).forEach(m => {
       delete m.extensions; delete m.normalTexture; delete m.occlusionTexture; delete m.emissiveTexture;
-      if (m.pbrMetallicRoughness) {
-        delete m.pbrMetallicRoughness.baseColorTexture;
-        delete m.pbrMetallicRoughness.metallicRoughnessTexture;
-      }
+      if (!m.pbrMetallicRoughness) m.pbrMetallicRoughness = {};
+      delete m.pbrMetallicRoughness.baseColorTexture;
+      delete m.pbrMetallicRoughness.metallicRoughnessTexture;
+      // CRITICAL FIX: glTF spec defaults omitted metallicFactor to 1.0 (pure black metal without envMap)!
+      m.pbrMetallicRoughness.metallicFactor = 0.0;
+      m.pbrMetallicRoughness.roughnessFactor = 0.82;
     });
 
     const js = new TextEncoder().encode(JSON.stringify(j));
@@ -1148,12 +1245,33 @@ body.overlay-mode #overlay-stage { display:block; }
         if (m.isSkinnedMesh) hasSkinned = true;
         if (m.isMesh) {
           const mm = mats.find(x => x.name === m.material.name);
-          if (mm && mm.tex) { m.material.map = mm.tex; m.material.color.set(0xffffff); }
+          if (mm && mm.tex) {
+            m.material.map = mm.tex;
+            m.material.color.set(0xffffff);
+          }
+          // Enforce bright matte-satin dielectric response so textures shine like FL-Chan!
+          [].concat(m.material).forEach(mat => {
+            if (typeof mat.metalness === 'number') mat.metalness = 0.0;
+            if (typeof mat.roughness === 'number') mat.roughness = 0.82;
+            mat.needsUpdate = true;
+          });
         }
       });
       gl.scene.userData.hasSkinned = hasSkinned;
       res(gl.scene);
     }, rej));
+  }
+
+  function makeUnlitClone(mat) {
+    if (Array.isArray(mat)) return mat.map(makeUnlitClone);
+    return new THREE.MeshBasicMaterial({
+      color: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
+      map: mat.map || null,
+      transparent: !!mat.transparent,
+      opacity: mat.opacity !== undefined ? mat.opacity : 1,
+      alphaTest: mat.alphaTest || 0,
+      side: THREE.DoubleSide
+    });
   }
 
   function setPivotOffset(part, dx, dy, dz) {
@@ -1230,22 +1348,28 @@ body.overlay-mode #overlay-stage { display:block; }
 
       [].concat(m.material).forEach(mat => {
         mat.side = THREE.DoubleSide;
+        if (typeof mat.metalness === 'number') mat.metalness = 0.0;
+        if (typeof mat.roughness === 'number') mat.roughness = 0.82;
         if (mat.map) mat.alphaTest = Math.max(mat.alphaTest || 0, 0.4);
         mat.needsUpdate = true;
       });
+
+      const litMat = m.material;
+      const unlitMat = makeUnlitClone(litMat);
 
       charRoot.add(node);
       parts.push({
         n: m.name || ('Part ' + (i + 1)),
         o: node, mesh: m, rest: pc.clone(),
-        rawRest: pc.clone()
+        rawRest: pc.clone(),
+        litMat, unlitMat
       });
     });
 
     currentModelName = label;
     currentModelRigged = !!(g.userData && g.userData.hasSkinned) || meshes.length > 1;
     autoDetectRoles();
-    applySolidShading();
+    applyMaterialModes();
     blendPoses = resetPoseArray();
     rebuildReflection();
 
@@ -1257,7 +1381,7 @@ body.overlay-mode #overlay-stage { display:block; }
   function buildFallbackCharacter() {
     const g = new THREE.Group();
     const mk = (geo, col, x, y, z) => {
-      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 }));
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, metalness: 0.0 }));
       m.position.set(x, y, z); g.add(m); return m;
     };
     mk(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 24), 0x3b82f6, 0, 0.04, 0);
@@ -1269,7 +1393,7 @@ body.overlay-mode #overlay-stage { display:block; }
     buildCharacterFromScene(g, 'Default');
   }
 
-  // --- RAYCAST CLICK & DRAG ON FLOATING MODEL ---
+  // --- RAYCAST CLICK & DRAG ---
   const raycaster = new THREE.Raycaster();
   const ptrNdc = new THREE.Vector2();
   let localGrab = false;
@@ -1369,7 +1493,7 @@ body.overlay-mode #overlay-stage { display:block; }
     return base;
   }
 
-  // --- POSES (Confused Grab without '?' sprites, Idle, and 7 Procedural Dances) ---
+  // --- POSES ---
   function computeConfusedGrabPose(tSec, vx, vy) {
     const pose = resetPoseArray();
     const idx = p => parts.indexOf(p);
@@ -1549,7 +1673,6 @@ body.overlay-mode #overlay-stage { display:block; }
     return pose;
   }
 
-  // --- OVERLAY DANCE SWITCHING (Runs even if control panel is closed/hidden) ---
   let pendingDanceId = null;
   let lastBeatInt = -1;
   let lastSwitchBlock = -1;
@@ -1573,7 +1696,8 @@ body.overlay-mode #overlay-stage { display:block; }
       if (msg.type === 'state') {
         Object.assign(settings, msg.settings || {});
         if (Array.isArray(msg.customDances)) customDances = msg.customDances;
-        applySolidShading();
+        updateLighting();
+        applyMaterialModes();
         if (msg.activeDanceId && msg.activeDanceId !== activeDanceId && !pendingDanceId) {
           switchOverlayDance(msg.activeDanceId, false);
         }
@@ -1618,7 +1742,6 @@ body.overlay-mode #overlay-stage { display:block; }
       renderPpq = daw.ppq + elapsedSec * (daw.bpm / 60);
     }
 
-    // Beat / bar auto-switching (respects Cycle Pool skip list!)
     const beatInt = Math.floor(renderPpq);
     if (daw.isPlaying && beatInt !== lastBeatInt) {
       lastBeatInt = beatInt;
@@ -1712,11 +1835,10 @@ body.overlay-mode #overlay-stage { display:block; }
     renderer.render(scene, camera);
   }
 
-  // Boot Overlay
   (async function bootOverlay() {
     let saved = null;
     try {
-      const r = await fetch('state.json', { cache: 'no-store' });
+      const r = await fetch(`state.json?inst=${encodeURIComponent(INSTANCE_ID)}&t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) saved = await r.json();
     } catch (_) {}
 
@@ -1728,10 +1850,12 @@ body.overlay-mode #overlay-stage { display:block; }
       if (Array.isArray(saved.dances)) customDances = saved.dances;
     }
 
+    updateLighting();
+
     let modelLoaded = false;
     if (saved && saved.hasCustomGlb) {
       try {
-        const gr = await fetch('custom.glb', { cache: 'no-store' });
+        const gr = await fetch(`custom.glb?inst=${encodeURIComponent(INSTANCE_ID)}&t=${Date.now()}`, { cache: 'no-store' });
         if (gr.ok) {
           buildCharacterFromScene(await loadGLBBuffer(await gr.arrayBuffer()), saved.customGlbName || 'Custom.glb');
           modelLoaded = true;

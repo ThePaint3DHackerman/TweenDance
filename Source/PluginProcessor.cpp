@@ -7,12 +7,15 @@ namespace
 {
 constexpr uint32_t kStateMagic   = 0x5457444E; // 'TWDN'
 constexpr uint32_t kStateVersion = 2;
+std::atomic<int> gInstanceCounter { 0 };
 }
 
 TweenDanceAudioProcessor::TweenDanceAudioProcessor()
     : AudioProcessor (BusesProperties()
           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-          .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      instanceId (juce::Uuid().toString().replaceCharacter ('-', '_')),
+      instanceIndex (gInstanceCounter.fetch_add (1, std::memory_order_relaxed))
 {
 }
 

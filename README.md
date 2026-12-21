@@ -1,9 +1,6 @@
-# TweenDance VST3 v1.4 (FL Studio Native Minimalist Redesign)
+# TweenDance VST3 v1.5
 
-## What's Changed in v1.4
-- **Fruity Dance Minimalist Control Panel (No Dock):** Removed the docked 3D preview box completely. The plugin opens as a compact `540x246` FL Studio control panel (`#353c42` matte slate, custom FL-style vertical faders with tick marks, colored rails, and grooved metallic thumbs, glowing orange-red LED toggles, and dark scrollbars), while your 3D model automatically floats beside it on screen.
-- **Collapsible Menus:** Advanced options live in two compact collapsible drawers (**Cycle & Animations** and **Model & Display**) that automatically expand and shrink the plugin window height on demand.
-- **No Question Mark Graphics:** Removed the floating `?` sprites during grab/drag while keeping the puzzled head-tilt & dangling pose.
-- **Drop Shadow Toggle:** Added a **Drop shadow** LED switch right in the main panel to toggle the soft radial floor shadow on or off.
-- **True `On desktop` Behavior:** Turning **On desktop** off automatically hides the floating character whenever you switch away from FL Studio; leaving it on lets it stay over your desktop/other apps.
-- **Accurate `.glb` Labeling & Cycle Skip List:** Detects `rigged .glb` vs `.glb`, supports multi-file `.json` animation imports, and lets you uncheck any animation in **Cycle & Animations** to skip it during sequential/random auto-switch.
+## What's Fixed & Improved in v1.5
+- **Fixed Dark 3D Models:** Paint 3D `.glb` exports omit `metallicFactor` when using a `metallicRoughnessTexture`. Stripping that texture caused Three.js `GLTFLoader` to default `metalness` to `1.0` (pure black metal with no envMap!). v1.5 enforces `metalness = 0.0` and `roughness = 0.82`, upgrades to a bright 4-light studio rig, and adds a **Brightness** slider and **Flat / Unlit** toggle under **Model & Display** so 3D models pop right beside FL-Chan.
+- **Fixed Multi-Instance `.glb` Cloning Bug:** Every plugin instance now gets a unique UUID (`?inst=<id>`) with an isolated `BroadcastChannel` and cache-busted `state.json` / `custom.glb` endpoints, plus staggered spawn positions — so you can run multiple TweenDance instances simultaneously with completely different `.glb` models and dances!
+- **Pixel-Matched Fruity Dance UI:** Sampled exact Fruity Dance colors (`#31373b` slate, `#2d3337` fader wells, `#ffa830` / `#6ea3db` rails, `#2b3034 -> #21262a` dropdown), slim `2px` fader grooves with rounded metallic grooved caps, ringed coral-orange LEDs, and compact `11px` FL typography that fits cleanly with zero clipping and zero scrollbar when drawers are collapsed.

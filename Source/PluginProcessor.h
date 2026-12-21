@@ -46,6 +46,9 @@ public:
 
     TransportSnapshot getTransportSnapshot() const;
 
+    const juce::String& getInstanceId() const noexcept { return instanceId; }
+    int getInstanceIndex() const noexcept { return instanceIndex; }
+
     void setSavedUiStateJson (const juce::String& jsonText);
     juce::String getSavedUiStateJson() const;
 
@@ -58,12 +61,14 @@ public:
     juce::String getSavedCustomGlbName() const;
     juce::MemoryBlock getSavedCustomGlbBytes() const;
 
-    // Remember overlay screen position across hide/reopen
     void setSavedOverlayCenter (int x, int y);
     bool getSavedOverlayCenter (int& outX, int& outY) const;
     void clearSavedOverlayCenter();
 
 private:
+    const juce::String instanceId;
+    const int instanceIndex;
+
     std::atomic<bool>    aIsPlaying   { false };
     std::atomic<double>  aBpm         { 128.0 };
     std::atomic<double>  aPpq         { 0.0 };

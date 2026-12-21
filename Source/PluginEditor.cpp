@@ -89,7 +89,7 @@ bool isHostProcessForeground()
 } // namespace
 
 // ==============================================================================
-// Transparent floating desktop window hosting the 3D character (no dock!)
+// Transparent floating desktop window hosting this instance's 3D character
 // ==============================================================================
 class TweenDanceAudioProcessorEditor::FloatingStageWindow : public juce::Component
 {
@@ -112,7 +112,9 @@ public:
         configureTransparentOverlayHwnd (getWindowHandle(), false);
        #endif
 
-        webView->goToURL (juce::WebBrowserComponent::getResourceProviderRoot() + "overlay.html");
+        // Pass this instance's unique ID so multiple TweenDance instances stay 100% isolated!
+        webView->goToURL (juce::WebBrowserComponent::getResourceProviderRoot()
+                          + "overlay.html?inst=" + owner.processorRef.getInstanceId());
     }
 
     ~FloatingStageWindow() override
@@ -207,7 +209,7 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
             juce::WebBrowserComponent::Options::WinWebView2{}
                 .withUserDataFolder (getSharedWebViewDataFolder())
                 .withBackgroundColour (isOverlayWindow ? juce::Colours::transparentBlack
-                                                       : juce::Colour (0xff353c42))
+                                                       : juce::Colour (0xff31373b))
                 .withStatusBarDisabled()
                 .withBuiltInErrorPageDisabled());
    #endif
@@ -216,14 +218,13 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
 }
 
 // ==============================================================================
-// Main Plugin Editor (Compact Fruity-Dance-Style Control Panel — NO DOCK)
+// Main Plugin Editor (Exact Fruity Dance Dimensions & Matte Slate #31373b)
 // ==============================================================================
 TweenDanceAudioProcessorEditor::TweenDanceAudioProcessorEditor (TweenDanceAudioProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p)
 {
     setOpaque (true);
 
-    // Hydrate overlay window flags from persisted UI state before creating overlay
     const auto savedUi = processorRef.getSavedUiStateJson();
     if (savedUi.isNotEmpty())
     {
@@ -240,11 +241,12 @@ TweenDanceAudioProcessorEditor::TweenDanceAudioProcessorEditor (TweenDanceAudioP
 
     webView = std::make_unique<juce::WebBrowserComponent> (makeBaseWebOptions (false));
     addAndMakeVisible (*webView);
-    webView->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
+    webView->goToURL (juce::WebBrowserComponent::getResourceProviderRoot()
+                      + "?inst=" + processorRef.getInstanceId());
 
     setResizable (true, true);
-    setResizeLimits (500, 232, 760, 620);
-    setSize (540, 246);
+    setResizeLimits (480, 224, 780, 620);
+    setSize (558, 242);
 
     startTimerHz (30);
 }
@@ -262,7 +264,7 @@ TweenDanceAudioProcessorEditor::~TweenDanceAudioProcessorEditor()
 
 void TweenDanceAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (juce::Colour (0xff353c42));
+    g.fillAll (juce::Colour (0xff31373b));
 }
 
 void TweenDanceAudioProcessorEditor::resized()
@@ -311,15 +313,16 @@ void TweenDanceAudioProcessorEditor::positionOverlayDefault()
     int cx = 0, cy = 0;
     if (processorRef.getSavedOverlayCenter (cx, cy) && area.expanded (100).contains (cx, cy))
     {
-        // Restore user's previously dragged screen position
+        // Restore saved screen position
     }
     else
     {
-        // Stand immediately to the left of the control panel (just like Fruity Dance!)
-        cx = edBounds.getX() - static_cast<int> (floatSize * 0.42f) - 18;
+        // Offset slightly if multiple TweenDance instances are opened at once
+        const int stagger = (processorRef.getInstanceIndex() % 5) * 34;
+        cx = edBounds.getX() - static_cast<int> (floatSize * 0.42f) - 18 - stagger;
         if (cx - dims.x / 2 < area.getX() - 40)
-            cx = edBounds.getRight() + static_cast<int> (floatSize * 0.42f) + 18;
-        cy = edBounds.getCentreY();
+            cx = edBounds.getRight() + static_cast<int> (floatSize * 0.42f) + 18 + stagger;
+        cy = edBounds.getCentreY() + ((processorRef.getInstanceIndex() % 3) * 18);
     }
 
     floatingWindow->setSize (dims.x, dims.y);
@@ -470,7 +473,7 @@ void TweenDanceAudioProcessorEditor::onUiEvent (const juce::String& eventName,
     {
         if (auto* obj = payload.getDynamicObject())
         {
-            const int targetH = std::clamp (static_cast<int> (obj->getProperty ("height")), 232, 600);
+            const int targetH = std::clamp (static_cast<int> (obj->getProperty ("height")), 228, 600);
             if (isShowing() && std::abs (getHeight() - targetH) > 2)
                 setSize (getWidth(), targetH);
         }
@@ -553,7 +556,6 @@ void TweenDanceAudioProcessorEditor::timerCallback()
     if (isDestroying.load())
         return;
 
-    // Spawn & position the floating character beside the control panel as soon as FL Studio shows the editor
     if (! overlayPositioned && isShowing() && getScreenBounds().getWidth() > 0)
         positionOverlayDefault();
 
