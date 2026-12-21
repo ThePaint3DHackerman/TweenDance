@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TweenDance VST3</title>
+<style>
+:root{
+  --bg:#282e33;--panel:#31383e;--panel2:#23282d;--bd:#1b2024;--hi:#465058;
+  --tx:#d7dee4;--mu:#8f9ca6;--accent:#e8853a;--accent2:#5da9e9;--led:#ff6b2b;
+}
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:12px/1.3 "Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:minmax(230px,39%) 1fr;height:100%;border:1px solid var(--bd)}
+.stage-wrap{position:relative;background:radial-gradient(circle at 50% 42%,#363f47 0%,#23282d 85%);border-right:1px solid var(--bd);overflow:hidden}
+#cv{width:100%;height:100%;display:block}
+.stage-hud{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mu);pointer-events:none}
+.beat-dots{display:flex;gap:4px}
+.beat-dot{width:8px;height:8px;border-radius:50%;background:#1e2327;border:1px solid #444e56;transition:transform .06s}
+.beat-dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);transform:scale(1.25)}
+.ctrl{display:flex;flex-direction:column;background:var(--panel);padding:10px 12px;gap:10px;overflow:auto}
+.topbar{display:flex;align-items:center;gap:8px;background:var(--panel2);padding:7px 9px;border:1px solid var(--bd);border-radius:3px}
+.topbar label{color:var(--tx);font-weight:600;white-space:nowrap}
+select,button,input[type=number]{background:#22272c;color:var(--tx);border:1px solid #161a1d;border-radius:3px;padding:5px 8px;font:inherit;outline:none}
+select{flex:1;min-width:0;cursor:pointer}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;background:linear-gradient(#3c444c,#2d343a);border:1px solid #1a1f23}
+button:hover{filter:brightness(1.12)}
+button:active{transform:translateY(1px)}
+button.primary{background:linear-gradient(#e8853a,#c46320);color:#fff;border-color:#8a4110}
+.main-grid{display:grid;grid-template-columns:1fr auto;gap:14px;flex:1;min-height:0;align-items:stretch}
+.left-col{display:flex;flex-direction:column;gap:8px}
+.section-box{background:rgba(0,0,0,.14);border:1px solid #242a2f;border-radius:3px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.led-row{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px}
+.led-row input{display:none}
+.led{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#555d64,#22272b);border:1px solid #15191c;box-shadow:inset 0 1px 2px #0008;flex-shrink:0}
+.led-row input:checked+.led{background:radial-gradient(circle at 35% 35%,#ffd2a6,#ff6b2b 55%,#9e2f0a);box-shadow:0 0 7px rgba(255,107,43,.75)}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.faders{display:flex;gap:14px;padding:6px 10px;background:rgba(0,0,0,.16);border:1px solid #242a2f;border-radius:3px;align-items:center}
+.fader-col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-height:175px}
+.fader-col span{font-size:11px;color:var(--tx)}
+.fader-val{font-size:10px;color:var(--mu);font-variant-numeric:tabular-nums}
+.fader-track{position:relative;flex:1;width:30px;display:flex;align-items:center;justify-content:center}
+input.vfader{
+  -webkit-appearance:none;appearance:none;width:130px;height:6px;
+  transform:rotate(-90deg);background:#1b2024;border-radius:3px;border:1px solid #111518;cursor:pointer
+}
+input.vfader::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:26px;border-radius:3px;
+  background:linear-gradient(90deg,#9aa5ae,#eef3f7 45%,#7e8992);
+  border:1px solid #1a1f24;box-shadow:0 1px 4px #0009
+}
+.demo-bar{display:flex;align-items:center;gap:6px;padding:6px 9px;background:var(--panel2);border:1px solid var(--bd);border-radius:3px;font-size:11px;color:var(--mu)}
+.status-pill{padding:2px 6px;border-radius:2px;background:#1e2429;color:var(--accent2);font-weight:600}
+.status-pill.live{color:#6ee787}
+#toast{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:#1f252a;border:1px solid var(--accent);color:#fff;padding:6px 12px;border-radius:4px;font-size:11px;display:none;z-index:20}
+</style>
+<!-- 100% Offline Local Three.js r128 + GLTFLoader bundled inside VST3 BinaryData -->
+<script src="three.js"></script>
+<script src="GLTFLoader.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="cv"></canvas>
+    <div class="stage-hud">
+      <span id="hud-mode">IDLE · 128 BPM</span>
+      <div class="beat-dots" id="beat-dots">
+        <div class="beat-dot"></div><div class="beat-dot"></div>
+        <div class="beat-dot"></div><div class="beat-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="topbar">
+      <label for="dance-sel">Dance move</label>
+      <select id="dance-sel"></select>
+      <button id="btn-glb" title="Import .glb character model">📁 .GLB</button>
+      <button id="btn-json" title="Import TweenPose .json animation">🎞 .JSON</button>
+      <input id="fi-glb" type="file" accept=".glb,.gltf" hidden>
+      <input id="fi-json" type="file" accept=".json" hidden>
+    </div>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <div class="section-box">
+          <div class="row">
+            <label for="auto-switch" style="color:var(--mu)">Auto-switch</label>
+            <select id="auto-switch">
+              <option value="0">Off (Manual)</option>
+              <option value="1">Every 1 Beat</option>
+              <option value="2">Every 2 Beats</option>
+              <option value="4" selected>Every 1 Bar</option>
+              <option value="8">Every 2 Bars</option>
+              <option value="16">Every 4 Bars</option>
+            </select>
+          </div>
+          <label class="led-row"><input type="checkbox" id="opt-shuffle"><span class="led"></span>Shuffle auto-switch</label>
+          <label class="led-row"><input type="checkbox" id="opt-sync" checked><span class="led"></span>Sync changes (snap on beat)</label>
+        </div>
+
+        <div class="section-box">
+          <label class="led-row"><input type="checkbox" id="opt-visible" checked><span class="led"></span>Visible</label>
+          <label class="led-row"><input type="checkbox" id="opt-mirror"><span class="led"></span>Mirror horizontally</label>
+          <label class="led-row"><input type="checkbox" id="opt-solid" checked><span class="led"></span>Solid shading</label>
+          <label class="led-row"><input type="checkbox" id="opt-audio" checked><span class="led"></span>Audio kick squash boost</label>
+        </div>
+      </div>
+
+      <div class="faders">
+        <div class="fader-col">
+          <span>Blend</span>
+          <div class="fader-track"><input class="vfader" id="f-blend" type="range" min="0" max="1" step="0.01" value="0.28"></div>
+          <span class="fader-val" id="v-blend">28%</span>
+        </div>
+        <div class="fader-col">
+          <span>Speed</span>
+          <div class="fader-track"><input class="vfader" id="f-speed" type="range" min="0.25" max="2" step="0.05" value="1"></div>
+          <span class="fader-val" id="v-speed">1.00x</span>
+        </div>
+        <div class="fader-col">
+          <span>Squash</span>
+          <div class="fader-track"><input class="vfader" id="f-squash" type="range" min="0" max="2" step="0.05" value="1.15"></div>
+          <span class="fader-val" id="v-squash">115%</span>
+        </div>
+        <div class="fader-col">
+          <span>Reflect</span>
+          <div class="fader-track"><input class="vfader" id="f-reflect" type="range" min="0" max="1" step="0.01" value="0.35"></div>
+          <span class="fader-val" id="v-reflect">35%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-bar">
+      <span class="status-pill" id="daw-status">STANDALONE DEMO</span>
+      <button id="demo-play" class="primary">▶ Demo Beat</button>
+      <label>BPM <input id="demo-bpm" type="number" value="128" min="40" max="240" style="width:54px"></label>
+      <span style="flex:1"></span>
+      <span id="model-info">Loading TestbiBasic.glb...</span>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const RAD = Math.PI / 180;
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast'); el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 4500);
+  }
+
+  // --- THREE.JS SCENE + FLOOR REFLECTION ---
+  const canvas = $('#cv');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  camera.position.set(0, 0.25, 5.2);
+  camera.lookAt(0, -0.05, 0);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4450, 1.05));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+  keyLight.position.set(2.5, 4.5, 4.0);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x88bbff, 0.45);
+  rimLight.position.set(-3.0, 2.0, -3.5);
+  scene.add(rimLight);
+
+  const floorPlane = new THREE.Mesh(
+    new THREE.CircleGeometry(1.45, 36),
+    new THREE.MeshBasicMaterial({ color: 0x0f1216, transparent: true, opacity: 0.35 })
+  );
+  floorPlane.rotation.x = -Math.PI / 2;
+  floorPlane.position.y = -1.24;
+  scene.add(floorPlane);
+
+  const stageGroup = new THREE.Group();
+  const charRoot = new THREE.Group();
+  stageGroup.add(charRoot);
+  scene.add(stageGroup);
+
+  // Real-time inverted floor reflection
+  const reflectGroup = new THREE.Group();
+  reflectGroup.scale.set(1, -1, 1);
+  reflectGroup.position.y = -2.48;
+  scene.add(reflectGroup);
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / r.height;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(canvas.parentElement);
+  resize();
+
+  // --- RIG STATE ---
+  let parts = [];
+  let reflectClones = [];
+  let roleMap = { torso: null, head: null, armL: null, armR: null, legL: null, legR: null };
+  let blendPoses = [];
+
+  function resetPoseArray() {
+    return parts.map(p => [p.rest.x, p.rest.y, p.rest.z, 0, 0, 0, 1, 1, 1]);
+  }
+
+  function applyPoseInstant(poseArr) {
+    for (let i = 0; i < parts.length; i++) {
+      const a = poseArr[i];
+      if (!a) continue;
+      const o = parts[i].o;
+      o.position.set(a[0], a[1], a[2]);
+      o.rotation.set(a[3] * RAD, a[4] * RAD, a[5] * RAD);
+      o.scale.set(a[6], a[7], a[8]);
+    }
+  }
+
+  function rebuildReflection() {
+    reflectGroup.clear();
+    reflectClones = [];
+    const alpha = parseFloat($('#f-reflect').value) * 0.45;
+    for (let i = 1; i < parts.length; i++) {
+      const p = parts[i];
+      if (!p.mesh) continue;
+      const mat = Array.isArray(p.mesh.material)
+        ? p.mesh.material.map(m => m.clone())
+        : p.mesh.material.clone();
+      [].concat(mat).forEach(m => { m.transparent = true; m.opacity = alpha; m.depthWrite = false; });
+      const cloneMesh = new THREE.Mesh(p.mesh.geometry, mat);
+      reflectGroup.add(cloneMesh);
+      reflectClones.push({ src: p.mesh, dst: cloneMesh });
+    }
+  }
+
+  function updateReflection() {
+    const val = parseFloat($('#f-reflect').value);
+    reflectGroup.visible = $('#opt-visible').checked && val > 0.01;
+    if (!reflectGroup.visible) return;
+    charRoot.updateMatrixWorld(true);
+    const alpha = val * 0.45;
+    const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
+    for (const pair of reflectClones) {
+      pair.src.matrixWorld.decompose(pos, quat, scl);
+      pair.dst.position.copy(pos);
+      pair.dst.quaternion.copy(quat);
+      pair.dst.scale.copy(scl);
+      [].concat(pair.dst.material).forEach(m => { m.opacity = alpha; });
+    }
+  }
+
+  // --- EXACT TWEENPOSE GLB LOADER (Paint 3D KHR_materials_pbrSpecularGlossiness compatible) ---
+  async function loadGLBBuffer(buf) {
+    const dv = new DataView(buf);
+    const jl = dv.getUint32(12, true);
+    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+    const bo = 20 + jl;
+    const bl = dv.getUint32(bo, true);
+    const bin = buf.slice(bo + 8, bo + 8 + bl);
+
+    const imgs = await Promise.all((j.images || []).map(async im => {
+      try {
+        const bv = j.bufferViews[im.bufferView];
+        return await createImageBitmap(new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType || 'image/png' }));
+      } catch (_) { return null; }
+    }));
+
+    const texFor = ti => {
+      if (ti == null || !j.textures) return null;
+      const bm = imgs[j.textures[ti].source];
+      if (!bm) return null;
+      const t = new THREE.Texture(bm);
+      t.flipY = false; t.encoding = THREE.sRGBEncoding; t.needsUpdate = true;
+      return t;
+    };
+
+    const mats = (j.materials || []).map(m => {
+      const sg = m.extensions && m.extensions.KHR_materials_pbrSpecularGlossiness;
+      const pm = m.pbrMetallicRoughness || {};
+      const ref = (sg && sg.diffuseTexture) || pm.baseColorTexture;
+      return { name: m.name, tex: texFor(ref && ref.index) };
+    });
+
+    delete j.images; delete j.textures; delete j.samplers;
+    delete j.extensionsUsed; delete j.extensionsRequired;
+    (j.materials || []).forEach(m => {
+      delete m.extensions; delete m.normalTexture; delete m.occlusionTexture; delete m.emissiveTexture;
+      if (m.pbrMetallicRoughness) {
+        delete m.pbrMetallicRoughness.baseColorTexture;
+        delete m.pbrMetallicRoughness.metallicRoughnessTexture;
+      }
+    });
+
+    const js = new TextEncoder().encode(JSON.stringify(j));
+    const jb = new Uint8Array(js.length + (4 - js.length % 4) % 4).fill(32);
+    jb.set(js);
+    const out = new Uint8Array(28 + jb.length + bin.byteLength);
+    const o = new DataView(out.buffer);
+    o.setUint32(0, 0x46546C67, true); o.setUint32(4, 2, true); o.setUint32(8, out.length, true);
+    o.setUint32(12, jb.length, true); o.setUint32(16, 0x4E4F534A, true); out.set(jb, 20);
+    const q = 20 + jb.length;
+    o.setUint32(q, bin.byteLength, true); o.setUint32(q + 4, 0x004E4942, true);
+    out.set(new Uint8Array(bin), q + 8);
+
+    return new Promise((res, rej) => new THREE.GLTFLoader().parse(out.buffer, '', gl => {
+      gl.scene.traverse(m => {
+        if (m.isMesh) {
+          const mm = mats.find(x => x.name === m.material.name);
+          if (mm && mm.tex) { m.material.map = mm.tex; m.material.color.set(0xffffff); }
+        }
+      });
+      res(gl.scene);
+    }, rej));
+  }
+
+  function setPivotOffset(part, dx, dy, dz) {
+    if (!part || !part.mesh) return;
+    part.o.position.x += dx; part.o.position.y += dy; part.o.position.z += dz;
+    part.mesh.position.x -= dx; part.mesh.position.y -= dy; part.mesh.position.z -= dz;
+    part.rest.copy(part.o.position);
+  }
+
+  function autoDetectRoles() {
+    roleMap = { torso: null, head: null, armL: null, armR: null, legL: null, legR: null };
+    const meshParts = parts.slice(1).filter(p => p.mesh);
+    if (!meshParts.length) return;
+
+    const byY = [...meshParts].sort((a, b) => b.rest.y - a.rest.y);
+    roleMap.head = byY[0];
+
+    const lower = [...meshParts].sort((a, b) => a.rest.y - b.rest.y).slice(0, 2);
+    if (lower.length === 2 && lower[0].rest.y < -0.25 && lower[1].rest.y < -0.25) {
+      lower.sort((a, b) => a.rest.x - b.rest.x);
+      roleMap.legL = lower[0];
+      roleMap.legR = lower[1];
+    }
+
+    const remaining = meshParts.filter(p => p !== roleMap.head && p !== roleMap.legL && p !== roleMap.legR);
+    if (remaining.length >= 3) {
+      remaining.sort((a, b) => a.rest.x - b.rest.x);
+      roleMap.armL  = remaining[0];
+      roleMap.torso = remaining[Math.floor(remaining.length / 2)];
+      roleMap.armR  = remaining[remaining.length - 1];
+    } else if (remaining.length >= 1) {
+      roleMap.torso = remaining[0];
+    }
+
+    if (roleMap.head) setPivotOffset(roleMap.head, 0, -0.32, 0);
+    if (roleMap.armL) setPivotOffset(roleMap.armL,  0.30, 0, 0);
+    if (roleMap.armR) setPivotOffset(roleMap.armR, -0.30, 0, 0);
+    if (roleMap.legL) setPivotOffset(roleMap.legL, 0, 0.34, 0);
+    if (roleMap.legR) setPivotOffset(roleMap.legR, 0, 0.34, 0);
+  }
+
+  function buildCharacterFromScene(g, label) {
+    charRoot.clear();
+    parts = [];
+    const meshes = [];
+    g.traverse(o => o.isMesh && meshes.push(o));
+    if (!meshes.length) return toast('No meshes found in model.');
+
+    g.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    meshes.forEach(m => {
+      m.geometry = m.geometry.clone();
+      m.geometry.applyMatrix4(m.matrixWorld);
+      m.geometry.computeBoundingBox();
+      box.union(m.geometry.boundingBox);
+    });
+    const c = box.getCenter(new THREE.Vector3());
+    const s = 2.4 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
+
+    parts.push({ n: 'Whole model', o: charRoot, rest: new THREE.Vector3() });
+
+    meshes.forEach((m, i) => {
+      const gm = m.geometry;
+      gm.translate(-c.x, -c.y, -c.z);
+      gm.scale(s, s, s);
+      gm.computeBoundingBox();
+      const pc = gm.boundingBox.getCenter(new THREE.Vector3());
+      gm.translate(-pc.x, -pc.y, -pc.z);
+
+      m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
+      const node = new THREE.Group();
+      node.position.copy(pc);
+      node.add(m);
+
+      [].concat(m.material).forEach(mat => {
+        mat.side = THREE.DoubleSide;
+        if (mat.map) mat.alphaTest = Math.max(mat.alphaTest || 0, 0.4);
+        mat.needsUpdate = true;
+      });
+
+      charRoot.add(node);
+      parts.push({
+        n: m.name || ('Part ' + (i + 1)),
+        o: node, mesh: m, rest: pc.clone(),
+        rawRest: pc.clone()
+      });
+    });
+
+    autoDetectRoles();
+    blendPoses = resetPoseArray();
+    rebuildReflection();
+    $('#model-info').textContent = `${label} (${meshes.length} parts)`;
+  }
+
+  // Reconstruct a character directly from TweenPose's embedded g[] mesh data when present
+  function buildCharacterFromTweenPoseGeometry(records, label) {
+    charRoot.clear();
+    parts = [];
+    const makeMat = d => {
+      const settings = Object.assign({ color: 0xb8b8c8, roughness: 0.6, metalness: 0, side: THREE.DoubleSide }, d || {});
+      delete settings.map; delete settings.flipY;
+      const m = new THREE.MeshStandardMaterial(settings);
+      if (d && d.map) {
+        m.map = new THREE.TextureLoader().load(d.map);
+        m.map.flipY = d.flipY !== false;
+        m.map.encoding = THREE.sRGBEncoding;
+      }
+      return m;
+    };
+
+    records.forEach((q, i) => {
+      if (q.root || i === 0) {
+        parts.push({ n: q.n || 'Whole model', o: charRoot, rest: new THREE.Vector3().fromArray(q.rest || [0,0,0]) });
+        return;
+      }
+      const geo = new THREE.BufferGeometry();
+      if (q.base && Array.isArray(q.base.positions)) {
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(q.base.positions, 3));
+        if (Array.isArray(q.base.indices)) geo.setIndex(q.base.indices);
+        if (Array.isArray(q.base.uv)) geo.setAttribute('uv', new THREE.Float32BufferAttribute(q.base.uv, 2));
+        if (Array.isArray(q.base.normal)) geo.setAttribute('normal', new THREE.Float32BufferAttribute(q.base.normal, 3));
+        else geo.computeVertexNormals();
+      }
+      const mats = (q.material || [{}]).map(makeMat);
+      const mesh = new THREE.Mesh(geo, q.materialArray ? mats : mats[0]);
+      if (Array.isArray(q.offset)) mesh.position.fromArray(q.offset);
+      const node = new THREE.Group();
+      const rest = new THREE.Vector3().fromArray(q.rest || [0,0,0]);
+      node.position.copy(rest);
+      node.add(mesh);
+      charRoot.add(node);
+      parts.push({ n: q.n || ('Part ' + i), o: node, mesh, rest: rest.clone(), rawRest: rest.clone() });
+    });
+
+    records.forEach((q, i) => {
+      if (i > 0 && Number.isInteger(q.parent) && q.parent >= 0 && parts[q.parent]) {
+        parts[q.parent].o.add(parts[i].o);
+      }
+    });
+
+    blendPoses = resetPoseArray();
+    rebuildReflection();
+    $('#model-info').textContent = `${label} (${parts.length - 1} parts from JSON)`;
+  }
+
+  function buildFallbackCharacter() {
+    const g = new THREE.Group();
+    const mk = (geo, col, x, y, z) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 }));
+      m.position.set(x, y, z); g.add(m); return m;
+    };
+    mk(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 24), 0x3b82f6, 0, 0.04, 0);
+    mk(new THREE.CylinderGeometry(0.19, 0.19, 0.78, 16), 0x22c55e, -0.56, 0.25, 0).rotation.z = Math.PI/2;
+    mk(new THREE.CylinderGeometry(0.19, 0.19, 0.78, 16), 0x22c55e,  0.56, 0.25, 0).rotation.z = Math.PI/2;
+    mk(new THREE.CylinderGeometry(0.21, 0.21, 0.75, 16), 0x1d4ed8,  0.24, -0.83, 0);
+    mk(new THREE.SphereGeometry(0.36, 24, 20), 0xffd1b3, 0, 0.85, 0);
+    mk(new THREE.CylinderGeometry(0.21, 0.21, 0.75, 16), 0x1d4ed8, -0.24, -0.83, 0);
+    buildCharacterFromScene(g, 'Fallback Rig');
+  }
+
+  // --- TWEENPOSE .JSON ANIMATION ENGINE ---
+  function bez(u, e) {
+    let lo = 0, hi = 1, t = u;
+    for (let i = 0; i < 20; i++) {
+      t = (lo + hi) / 2;
+      const x = 3*(1-t)**2*t*e[0] + 3*(1-t)*t*t*e[2] + t**3;
+      x < u ? (lo = t) : (hi = t);
+    }
+    return 3*(1-t)**2*t*e[1] + 3*(1-t)*t*t*e[3] + t**3;
+  }
+
+  const customDances = [];
+
+  function applyTweenPoseRig(proj) {
+    if (!proj.r || proj.r.length !== parts.length) return;
+    parts.forEach((p, i) => {
+      const q = proj.r[i];
+      p.rest.fromArray(q.r);
+      if (p.mesh && q.m) p.mesh.position.fromArray(q.m);
+    });
+    parts.forEach((p, i) => {
+      const pa = proj.r[i].pa;
+      if (i && pa >= 0 && parts[pa] && parts[pa].o !== p.o.parent) {
+        parts[pa].o.add(p.o);
+      }
+    });
+  }
+
+  function restoreAutoRig() {
+    parts.forEach((p, i) => {
+      if (i === 0) return;
+      if (p.o.parent !== charRoot) charRoot.add(p.o);
+      if (p.mesh) p.mesh.position.set(0, 0, 0);
+      p.rest.copy(p.rawRest);
+      p.o.position.copy(p.rawRest);
+    });
+    autoDetectRoles();
+  }
+
+  function evalTweenPoseJSON(proj, beatPhase, speed) {
+    const keys = proj.k || [];
+    const base = resetPoseArray();
+    if (!keys.length) return base;
+    const tot = Math.max(2, Number(proj.tot) || 30);
+    const loopFrac = ((beatPhase * 0.25 * speed) % 1 + 1) % 1;
+    const f = loopFrac * (tot - 1);
+    const L = keys.length - 1;
+    if (f <= keys[0].t) return keys[0].p.map(a => [...a]);
+    if (f >= keys[L].t) return keys[L].p.map(a => [...a]);
+    const isHold = proj.interpolation && proj.interpolation.mode === 'hold';
+    for (let i = 0; i < L; i++) {
+      const a = keys[i], b = keys[i + 1];
+      if (f >= a.t && f < b.t) {
+        if (isHold) return a.p.map(v => [...v]);
+        const k = bez((f - a.t) / (b.t - a.t), a.e || [0.42, 0, 0.58, 1]);
+        return a.p.map((v, pi) => v.map((x, j) => x + ((b.p[pi]?.[j] ?? x) - x) * k));
+      }
+    }
+    return base;
+  }
+
+  // --- BUILT-IN PROCEDURAL DANCES (IDLE + 7 BEAT-SYNCED MOVES) ---
+  const PROCEDURAL_DANCES = [
+    { id: 'stepping', name: 'Stepping (Fruity Classic)' },
+    { id: 'squish',   name: 'Hyper Squish & Bounce' },
+    { id: 'groove',   name: 'Groove Twist' },
+    { id: 'wave',     name: 'Arm Wave Jam' },
+    { id: 'spin',     name: 'Spinning Star' },
+    { id: 'headbang', name: 'Beat Headbang' },
+    { id: 'rubber',   name: 'Rubber Transform' }
+  ];
+
+  function computeIdlePose(tSec) {
+    const pose = resetPoseArray();
+    const idx = p => parts.indexOf(p);
+    const breath = Math.sin(tSec * 2.4);
+    pose[0][6] = 1 - breath * 0.025;
+    pose[0][7] = 1 + breath * 0.03;
+    pose[0][8] = 1 - breath * 0.025;
+    pose[0][1] = breath * 0.025;
+
+    const h = idx(roleMap.head);
+    if (h > 0) {
+      pose[h][3] = Math.sin(tSec * 1.3) * 5;
+      pose[h][4] = Math.sin(tSec * 0.8) * 14;
+      pose[h][5] = Math.cos(tSec * 1.1) * 5;
+    }
+    const aL = idx(roleMap.armL), aR = idx(roleMap.armR);
+    if (aL > 0) { pose[aL][5] = 14 + Math.sin(tSec * 2.4) * 6; pose[aL][4] = Math.cos(tSec * 1.2) * 8; }
+    if (aR > 0) { pose[aR][5] = -14 - Math.sin(tSec * 2.4) * 6; pose[aR][4] = -Math.cos(tSec * 1.2) * 8; }
+    return pose;
+  }
+
+  function computeProceduralDance(id, beats, squashAmt, kickBoost) {
+    const pose = resetPoseArray();
+    const idx = p => parts.indexOf(p);
+    const b = beats;
+    const ph = ((b % 1) + 1) % 1;
+    const impact = Math.exp(-ph * 6.0);
+    const bounce = Math.abs(Math.sin(b * Math.PI));
+    const sway   = Math.sin(b * Math.PI);
+    const half   = Math.sin(b * Math.PI * 0.5);
+    const sq     = squashAmt * (1 + kickBoost * 0.55);
+
+    const h = idx(roleMap.head), t = idx(roleMap.torso);
+    const aL = idx(roleMap.armL), aR = idx(roleMap.armR);
+    const lL = idx(roleMap.legL), lR = idx(roleMap.legR);
+
+    if (id === 'stepping') {
+      const sY = 1 - impact * 0.24 * sq + bounce * 0.12 * sq;
+      const sXZ = 1 / Math.sqrt(Math.max(0.5, sY));
+      pose[0][0] = sway * 0.22;
+      pose[0][1] = bounce * 0.26 - impact * 0.14 * sq;
+      pose[0][5] = sway * -9;
+      pose[0][6] = sXZ; pose[0][7] = sY; pose[0][8] = sXZ;
+      if (h > 0) { pose[h][3] = -12 + impact * 22; pose[h][4] = sway * 24; pose[h][5] = sway * 16; }
+      if (aL > 0) { pose[aL][5] = 35 + sway * 48; pose[aL][4] = -sway * 30; }
+      if (aR > 0) { pose[aR][5] = -35 + sway * 48; pose[aR][4] = -sway * 30; }
+      if (lL > 0) { pose[lL][3] = Math.max(0, sway) * -45; pose[lL][1] += Math.max(0, sway) * 0.18; }
+      if (lR > 0) { pose[lR][3] = Math.max(0, -sway) * -45; pose[lR][1] += Math.max(0, -sway) * 0.18; }
+    }
+    else if (id === 'squish') {
+      const sY = 1 - impact * 0.42 * sq + Math.sin(ph * Math.PI) * 0.34 * sq;
+      const sXZ = 1 / Math.sqrt(Math.max(0.4, sY));
+      pose[0][1] = Math.sin(ph * Math.PI) * 0.55 - impact * 0.28 * sq;
+      pose[0][4] = half * 25;
+      pose[0][6] = sXZ; pose[0][7] = sY; pose[0][8] = sXZ;
+      if (h > 0) { pose[h][6] = sXZ * 1.05; pose[h][7] = sY; pose[h][5] = sway * 22; }
+      if (aL > 0) { pose[aL][5] = -55 + impact * 105; pose[aL][6] = 1 + impact * 0.25 * sq; }
+      if (aR > 0) { pose[aR][5] =  55 - impact * 105; pose[aR][6] = 1 + impact * 0.25 * sq; }
+      if (lL > 0) { pose[lL][5] = -impact * 24; }
+      if (lR > 0) { pose[lR][5] =  impact * 24; }
+    }
+    else if (id === 'groove') {
+      const sY = 1 - impact * 0.2 * sq;
+      pose[0][0] = half * 0.35;
+      pose[0][1] = bounce * 0.16;
+      pose[0][4] = sway * 42;
+      pose[0][5] = half * 14;
+      pose[0][6] = 1 / Math.sqrt(sY); pose[0][7] = sY; pose[0][8] = 1 / Math.sqrt(sY);
+      if (t > 0) { pose[t][4] = sway * 25; }
+      if (h > 0) { pose[h][4] = -sway * 35; pose[h][3] = impact * 24; pose[h][5] = -half * 18; }
+      if (aL > 0) { pose[aL][5] = 20 + Math.sin(b * Math.PI * 2) * 35; pose[aL][3] = sway * 45; }
+      if (aR > 0) { pose[aR][5] = -20 - Math.sin(b * Math.PI * 2) * 35; pose[aR][3] = -sway * 45; }
+      if (lL > 0) { pose[lL][4] = -sway * 30; pose[lL][3] = sway * 25; }
+      if (lR > 0) { pose[lR][4] = -sway * 30; pose[lR][3] = -sway * 25; }
+    }
+    else if (id === 'wave') {
+      const w1 = Math.sin(b * Math.PI * 2);
+      const w2 = Math.sin(b * Math.PI * 2 - 1.1);
+      const w3 = Math.sin(b * Math.PI * 2 - 2.2);
+      pose[0][0] = sway * 0.28;
+      pose[0][1] = bounce * 0.18;
+      pose[0][7] = 1 - impact * 0.16 * sq;
+      pose[0][6] = 1 + impact * 0.12 * sq;
+      if (aL > 0) { pose[aL][5] = w1 * 65; pose[aL][4] = w2 * 35; }
+      if (t > 0)  { pose[t][5]  = w2 * 14; }
+      if (h > 0)  { pose[h][5]  = w2 * 22; pose[h][0] += w2 * 0.1; }
+      if (aR > 0) { pose[aR][5] = w3 * 65; pose[aR][4] = -w2 * 35; }
+      if (lL > 0) { pose[lL][5] = sway * 18; }
+      if (lR > 0) { pose[lR][5] = sway * 18; }
+    }
+    else if (id === 'spin') {
+      const spinDeg = (b * 90) % 360;
+      const sY = 1 + bounce * 0.3 * sq - impact * 0.25 * sq;
+      const sXZ = 1 / Math.sqrt(Math.max(0.5, sY));
+      pose[0][4] = spinDeg;
+      pose[0][1] = bounce * 0.42;
+      pose[0][6] = sXZ; pose[0][7] = sY; pose[0][8] = sXZ;
+      if (aL > 0) { pose[aL][5] = -15 + bounce * 45; }
+      if (aR > 0) { pose[aR][5] =  15 - bounce * 45; }
+      if (lL > 0) { pose[lL][3] =  bounce * 30; }
+      if (lR > 0) { pose[lR][3] = -bounce * 30; }
+    }
+    else if (id === 'headbang') {
+      const slam = Math.pow(Math.max(0, Math.cos(ph * Math.PI)), 2);
+      const sY = 1 - slam * 0.28 * sq;
+      pose[0][1] = -slam * 0.22 * sq;
+      pose[0][3] = slam * 18;
+      pose[0][6] = 1 / Math.sqrt(sY); pose[0][7] = sY; pose[0][8] = 1 / Math.sqrt(sY);
+      if (h > 0) { pose[h][3] = -25 + slam * 72; pose[h][7] = 1 + impact * 0.2 * sq; }
+      if (aL > 0) { pose[aL][3] = -50 + slam * 90; pose[aL][5] = -35; }
+      if (aR > 0) { pose[aR][3] = -50 + slam * 90; pose[aR][5] =  35; }
+    }
+    else if (id === 'rubber') {
+      const pulseX = 1 + Math.sin(b * Math.PI * 2) * 0.35 * sq;
+      const pulseY = 1 + Math.cos(b * Math.PI * 2) * 0.35 * sq;
+      const pulseZ = 1 + Math.sin(b * Math.PI) * 0.28 * sq;
+      pose[0][0] = Math.sin(b * Math.PI) * 0.35;
+      pose[0][1] = Math.abs(Math.cos(b * Math.PI)) * 0.45 - 0.1;
+      pose[0][3] = Math.sin(b * Math.PI * 2) * 16;
+      pose[0][4] = Math.cos(b * Math.PI) * 35;
+      pose[0][5] = Math.sin(b * Math.PI) * 28;
+      pose[0][6] = Math.max(0.45, pulseX);
+      pose[0][7] = Math.max(0.45, pulseY);
+      pose[0][8] = Math.max(0.45, pulseZ);
+      if (h > 0)  { pose[h][6] = 1 + impact * 0.35 * sq; pose[h][7] = 1 - impact * 0.2 * sq; pose[h][4] = sway * 55; }
+      if (aL > 0) { pose[aL][5] = Math.sin(b * Math.PI * 2) * 85; pose[aL][6] = 1 + bounce * 0.4 * sq; }
+      if (aR > 0) { pose[aR][5] = -Math.cos(b * Math.PI * 2) * 85; pose[aR][6] = 1 + bounce * 0.4 * sq; }
+      if (lL > 0) { pose[lL][5] = -sway * 35; pose[lL][7] = 1 + impact * 0.3 * sq; }
+      if (lR > 0) { pose[lR][5] =  sway * 35; pose[lR][7] = 1 + impact * 0.3 * sq; }
+    }
+    return pose;
+  }
+
+  // --- DANCE SELECTOR & SYNCED AUTO-SWITCHING ---
+  let activeDanceId = 'stepping';
+  let pendingDanceId = null;
+  let lastSwitchBlock = -1;
+
+  function allDances() {
+    return [...PROCEDURAL_DANCES, ...customDances.map(d => ({ id: d.id, name: '🎞 ' + d.name }))];
+  }
+
+  function refreshDanceDropdown() {
+    const sel = $('#dance-sel');
+    sel.innerHTML = '';
+    for (const d of allDances()) {
+      const opt = document.createElement('option');
+      opt.value = d.id; opt.textContent = d.name;
+      sel.appendChild(opt);
+    }
+    sel.value = activeDanceId;
+  }
+
+  function switchDanceNow(nextId) {
+    if (nextId === activeDanceId) return;
+    const prevCustom = customDances.find(d => d.id === activeDanceId);
+    const nextCustom = customDances.find(d => d.id === nextId);
+    if (prevCustom && !nextCustom) restoreAutoRig();
+    if (nextCustom) applyTweenPoseRig(nextCustom.project);
+    activeDanceId = nextId;
+    $('#dance-sel').value = activeDanceId;
+  }
+
+  $('#dance-sel').onchange = e => {
+    const wanted = e.target.value;
+    if ($('#opt-sync').checked && daw.isPlaying) {
+      pendingDanceId = wanted;
+    } else {
+      pendingDanceId = null;
+      switchDanceNow(wanted);
+    }
+  };
+
+  // --- DAW TRANSPORT BRIDGE ---
+  let hasDAWBridge = false;
+  const daw = { isPlaying: false, bpm: 128, ppq: 0, barStart: 0, barCount: 0, sigNum: 4, sigDen: 4, rms: 0, kick: 0 };
+
+  window.__onDAWState = state => {
+    if (!hasDAWBridge) {
+      hasDAWBridge = true;
+      const pill = $('#daw-status');
+      pill.textContent = 'DAW SYNC LIVE';
+      pill.classList.add('live');
+      $('#demo-play').style.display = 'none';
+      $('#demo-bpm').parentElement.style.display = 'none';
+    }
+    Object.assign(daw, state);
+  };
+
+  let demoPlaying = false, demoLastTs = performance.now(), demoPpq = 0;
+  $('#demo-play').onclick = () => {
+    demoPlaying = !demoPlaying;
+    demoLastTs = performance.now();
+    $('#demo-play').textContent = demoPlaying ? '■ Stop Demo' : '▶ Demo Beat';
+  };
+
+  // --- FILE IMPORTERS (.GLB & TWEENPOSE .JSON) ---
+  $('#btn-glb').onclick = () => $('#fi-glb').click();
+  $('#btn-json').onclick = () => $('#fi-json').click();
+
+  $('#fi-glb').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const sc = await loadGLBBuffer(await file.arrayBuffer());
+      buildCharacterFromScene(sc, file.name);
+      toast('Loaded model: ' + file.name);
+    } catch (err) { toast('GLB load failed: ' + err.message); }
+    e.target.value = '';
+  };
+
+  $('#fi-json').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const proj = JSON.parse(await file.text());
+      if (!proj || !Array.isArray(proj.r) || !Array.isArray(proj.k))
+        throw new Error('Not a valid TweenPose v2 .json project.');
+      if (proj.r.length !== parts.length && Array.isArray(proj.g) && proj.g.length === proj.r.length) {
+        buildCharacterFromTweenPoseGeometry(proj.g, file.name);
+      } else if (proj.r.length !== parts.length) {
+        toast(`Note: JSON has ${proj.r.length} parts vs model's ${parts.length} parts.`);
+      }
+      const id = 'custom_' + Date.now();
+      const name = file.name.replace(/\.json$/i, '');
+      customDances.push({ id, name, project: proj });
+      refreshDanceDropdown();
+      switchDanceNow(id);
+      toast('Imported TweenPose dance: ' + name);
+    } catch (err) { toast('JSON import error: ' + err.message); }
+    e.target.value = '';
+  };
+
+  // --- SLIDER LABELS & CONTROLS ---
+  const bindFader = (id, vid, fmt) => {
+    const inp = $(id), out = $(vid);
+    const upd = () => { out.textContent = fmt(parseFloat(inp.value)); };
+    inp.oninput = upd; upd();
+  };
+  bindFader('#f-blend',   '#v-blend',   v => Math.round(v * 100) + '%');
+  bindFader('#f-speed',   '#v-speed',   v => v.toFixed(2) + 'x');
+  bindFader('#f-squash',  '#v-squash',  v => Math.round(v * 100) + '%');
+  bindFader('#f-reflect', '#v-reflect', v => Math.round(v * 100) + '%');
+
+  $('#opt-solid').onchange = e => {
+    const wire = !e.target.checked;
+    parts.forEach(p => { if (p.mesh) [].concat(p.mesh.material).forEach(m => { m.wireframe = wire; }); });
+  };
+
+  // --- MAIN 60 FPS ANIMATION LOOP ---
+  let lastBeatInt = -1;
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const tSec = now * 0.001;
+
+    if (!hasDAWBridge) {
+      daw.bpm = Math.max(40, Math.min(240, Number($('#demo-bpm').value) || 128));
+      daw.isPlaying = demoPlaying;
+      if (demoPlaying) {
+        const dt = (now - demoLastTs) / 1000;
+        demoPpq += dt * (daw.bpm / 60);
+        daw.ppq = demoPpq;
+        daw.barCount = Math.floor(demoPpq / 4);
+        daw.barStart = daw.barCount * 4;
+        const ph = demoPpq % 1;
+        daw.kick = Math.exp(-ph * 8);
+      }
+      demoLastTs = now;
+    }
+
+    const speed = parseFloat($('#f-speed').value);
+    const squash = parseFloat($('#f-squash').value);
+    const blend = parseFloat($('#f-blend').value);
+    const kick = $('#opt-audio').checked ? daw.kick : 0;
+
+    const beatInt = Math.floor(daw.ppq);
+    if (daw.isPlaying && beatInt !== lastBeatInt) {
+      lastBeatInt = beatInt;
+      if (pendingDanceId) {
+        switchDanceNow(pendingDanceId);
+        pendingDanceId = null;
+      }
+      const interval = parseInt($('#auto-switch').value, 10);
+      if (interval > 0) {
+        const block = Math.floor(daw.ppq / interval);
+        if (block !== lastSwitchBlock) {
+          lastSwitchBlock = block;
+          const list = allDances();
+          if (list.length > 1) {
+            let nextIdx;
+            if ($('#opt-shuffle').checked) {
+              do { nextIdx = Math.floor(Math.random() * list.length); }
+              while (list[nextIdx].id === activeDanceId);
+            } else {
+              const curIdx = list.findIndex(d => d.id === activeDanceId);
+              nextIdx = (curIdx + 1) % list.length;
+            }
+            switchDanceNow(list[nextIdx].id);
+          }
+        }
+      }
+    }
+
+    const beatInBar = ((Math.floor(daw.ppq - daw.barStart) % daw.sigNum) + daw.sigNum) % daw.sigNum;
+    const dots = $('#beat-dots').children;
+    for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', daw.isPlaying && i === beatInBar);
+    $('#hud-mode').textContent = daw.isPlaying
+      ? `${activeDanceId.toUpperCase()} · ${Math.round(daw.bpm)} BPM · BAR ${daw.barCount + 1}`
+      : `IDLE · ${Math.round(daw.bpm)} BPM`;
+
+    stageGroup.visible = $('#opt-visible').checked;
+    stageGroup.scale.x = $('#opt-mirror').checked ? -1 : 1;
+
+    if (parts.length) {
+      let target;
+      if (!daw.isPlaying) {
+        target = computeIdlePose(tSec);
+      } else {
+        const custom = customDances.find(d => d.id === activeDanceId);
+        if (custom) {
+          target = evalTweenPoseJSON(custom.project, daw.ppq, speed);
+          const ph = ((daw.ppq * speed) % 1 + 1) % 1;
+          const imp = Math.exp(-ph * 6.5) * 0.16 * squash * (1 + kick * 0.5);
+          target[0][7] *= (1 - imp);
+          target[0][6] *= (1 + imp * 0.6);
+          target[0][8] *= (1 + imp * 0.6);
+        } else {
+          target = computeProceduralDance(activeDanceId, daw.ppq * speed, squash, kick);
+        }
+      }
+
+      const alpha = 1 - Math.pow(blend, 0.45) * 0.92;
+      for (let i = 0; i < parts.length; i++) {
+        if (!blendPoses[i]) blendPoses[i] = [...target[i]];
+        for (let j = 0; j < 9; j++) {
+          blendPoses[i][j] += (target[i][j] - blendPoses[i][j]) * alpha;
+        }
+      }
+      applyPoseInstant(blendPoses);
+      updateReflection();
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  refreshDanceDropdown();
+  fetch('TestbiBasic.glb')
+    .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+    .then(buf => loadGLBBuffer(buf))
+    .then(sc => buildCharacterFromScene(sc, 'TestbiBasic.glb'))
+    .catch(() => { buildFallbackCharacter(); });
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

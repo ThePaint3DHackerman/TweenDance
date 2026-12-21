@@ -1,0 +1,107 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include <cmath>
+#include <algorithm>
+
+TweenDanceAudioProcessor::TweenDanceAudioProcessor()
+    : AudioProcessor (BusesProperties()
+          .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
+          .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+{
+}
+
+void TweenDanceAudioProcessor::prepareToPlay (double sampleRate, int)
+{
+    const double cutoffHz = 140.0;
+    const double dt = 1.0 / std::max (sampleRate, 8000.0);
+    const double rc = 1.0 / (2.0 * juce::MathConstants<double>::pi * cutoffHz);
+    lpAlpha = static_cast<float> (dt / (rc + dt));
+    lpState = 0.0f;
+    kickEnv = 0.0f;
+}
+
+bool TweenDanceAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    const auto& mainOut = layouts.getMainOutputChannelSet();
+    if (mainOut != juce::AudioChannelSet::mono() && mainOut != juce::AudioChannelSet::stereo())
+        return false;
+    return layouts.getMainInputChannelSet() == mainOut;
+}
+
+void TweenDanceAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    // 1. Read DAW playhead transport (audio passes through untouched)
+    if (auto* playHead = getPlayHead())
+    {
+        if (auto pos = playHead->getPosition())
+        {
+            aIsPlaying.store (pos->getIsPlaying(), std::memory_order_relaxed);
+            if (auto bpm = pos->getBpm())
+                aBpm.store (*bpm, std::memory_order_relaxed);
+            if (auto ppq = pos->getPpqPosition())
+                aPpq.store (*ppq, std::memory_order_relaxed);
+            if (auto barStart = pos->getPpqPositionOfLastBarStart())
+                aBarStartPpq.store (*barStart, std::memory_order_relaxed);
+            if (auto bar = pos->getBarCount())
+                aBarCount.store (*bar, std::memory_order_relaxed);
+            if (auto sig = pos->getTimeSignature())
+            {
+                aSigNum.store (sig->numerator, std::memory_order_relaxed);
+                aSigDen.store (sig->denominator, std::memory_order_relaxed);
+            }
+        }
+    }
+
+    // 2. Analyze RMS + low-frequency kick envelope for extra squash & stretch
+    const int numChannels = buffer.getNumChannels();
+    const int numSamples  = buffer.getNumSamples();
+    if (numChannels > 0 && numSamples > 0)
+    {
+        double sumSq = 0.0;
+        const float* ch0 = buffer.getReadPointer (0);
+        const float* ch1 = numChannels > 1 ? buffer.getReadPointer (1) : ch0;
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float mono = 0.5f * (ch0[i] + ch1[i]);
+            sumSq += static_cast<double> (mono) * static_cast<double> (mono);
+            lpState += lpAlpha * (mono - lpState);
+            const float absLp = std::abs (lpState);
+            kickEnv = absLp > kickEnv ? (0.35f * absLp + 0.65f * kickEnv) : (kickEnv * 0.9992f);
+        }
+
+        const float rms = static_cast<float> (std::sqrt (sumSq / static_cast<double> (numSamples)));
+        aRms.store  (std::min (1.0f, rms * 3.0f),     std::memory_order_relaxed);
+        aKick.store (std::min (1.0f, kickEnv * 3.5f), std::memory_order_relaxed);
+    }
+}
+
+TweenDanceAudioProcessor::TransportSnapshot TweenDanceAudioProcessor::getTransportSnapshot() const
+{
+    TransportSnapshot s;
+    s.isPlaying   = aIsPlaying.load   (std::memory_order_relaxed);
+    s.bpm         = aBpm.load         (std::memory_order_relaxed);
+    s.ppq         = aPpq.load         (std::memory_order_relaxed);
+    s.barStartPpq = aBarStartPpq.load (std::memory_order_relaxed);
+    s.barCount    = aBarCount.load    (std::memory_order_relaxed);
+    s.timeSigNum  = aSigNum.load      (std::memory_order_relaxed);
+    s.timeSigDen  = aSigDen.load      (std::memory_order_relaxed);
+    s.rms         = aRms.load         (std::memory_order_relaxed);
+    s.kick        = aKick.load        (std::memory_order_relaxed);
+    return s;
+}
+
+void TweenDanceAudioProcessor::getStateInformation (juce::MemoryBlock&) {}
+void TweenDanceAudioProcessor::setStateInformation (const void*, int) {}
+
+juce::AudioProcessorEditor* TweenDanceAudioProcessor::createEditor()
+{
+    return new TweenDanceAudioProcessorEditor (*this);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new TweenDanceAudioProcessor();
+}
