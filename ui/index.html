@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TweenDance VST3</title>
+<title>TweenDance VST3 v1.1</title>
 <style>
 :root{
   --bg:#282e33;--panel:#31383e;--panel2:#23282d;--bd:#1b2024;--hi:#465058;
@@ -11,50 +11,84 @@
 }
 *{box-sizing:border-box;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:12px/1.3 "Segoe UI",system-ui,sans-serif}
-.app{display:grid;grid-template-columns:minmax(230px,39%) 1fr;height:100%;border:1px solid var(--bd)}
+
+/* Transparent overlay mode when character is dragged out of the plugin window */
+body.overlay-mode, body.overlay-mode html { background:transparent !important; }
+body.overlay-mode .app { display:block; border:none; background:transparent !important; }
+body.overlay-mode .ctrl { display:none !important; }
+body.overlay-mode .stage-wrap {
+  width:100%; height:100%; border:none;
+  background:transparent !important;
+}
+body.overlay-mode .stage-hud { display:none !important; }
+body.overlay-mode #dock-notice { display:none !important; }
+#cv.grabbable { cursor:grab; }
+#cv.grabbing  { cursor:grabbing; }
+
+/* Main plugin layout — widened and balanced so ALL buttons and ALL 4 faders fit with zero clipping */
+.app{display:grid;grid-template-columns:minmax(235px,34%) 1fr;height:100%;border:1px solid var(--bd)}
 .stage-wrap{position:relative;background:radial-gradient(circle at 50% 42%,#363f47 0%,#23282d 85%);border-right:1px solid var(--bd);overflow:hidden}
 #cv{width:100%;height:100%;display:block}
 .stage-hud{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mu);pointer-events:none}
+.stage-tip{position:absolute;left:8px;top:6px;font-size:10px;color:rgba(215,222,228,.65);background:rgba(20,24,28,.45);padding:2px 6px;border-radius:3px;pointer-events:none}
+body.overlay-mode .stage-tip{display:none}
 .beat-dots{display:flex;gap:4px}
 .beat-dot{width:8px;height:8px;border-radius:50%;background:#1e2327;border:1px solid #444e56;transition:transform .06s}
 .beat-dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);transform:scale(1.25)}
-.ctrl{display:flex;flex-direction:column;background:var(--panel);padding:10px 12px;gap:10px;overflow:auto}
-.topbar{display:flex;align-items:center;gap:8px;background:var(--panel2);padding:7px 9px;border:1px solid var(--bd);border-radius:3px}
-.topbar label{color:var(--tx);font-weight:600;white-space:nowrap}
-select,button,input[type=number]{background:#22272c;color:var(--tx);border:1px solid #161a1d;border-radius:3px;padding:5px 8px;font:inherit;outline:none}
-select{flex:1;min-width:0;cursor:pointer}
-button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;background:linear-gradient(#3c444c,#2d343a);border:1px solid #1a1f23}
-button:hover{filter:brightness(1.12)}
+
+#dock-notice{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:16px;text-align:center;color:var(--tx);
+  background:radial-gradient(circle at 50% 45%,rgba(45,54,62,.88),rgba(26,31,36,.95));
+  border:2px dashed rgba(93,169,233,.4);margin:10px;border-radius:6px;
+}
+#dock-notice.visible{display:flex}
+#dock-notice.drop-hot{border-color:var(--accent);background:rgba(232,133,58,.18)}
+#dock-notice small{color:var(--mu);font-size:11px;max-width:200px}
+
+.ctrl{display:flex;flex-direction:column;background:var(--panel);padding:9px 10px;gap:8px;overflow:hidden;min-width:0}
+.topbar{display:flex;align-items:center;gap:6px;background:var(--panel2);padding:6px 8px;border:1px solid var(--bd);border-radius:3px;flex-wrap:nowrap}
+.topbar label{color:var(--tx);font-weight:600;white-space:nowrap;font-size:11.5px}
+select,button,input[type=number]{background:#22272c;color:var(--tx);border:1px solid #161a1d;border-radius:3px;padding:4px 7px;font:inherit;outline:none}
+select{flex:1;min-width:110px;cursor:pointer}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex-shrink:0;background:linear-gradient(#3c444c,#2d343a);border:1px solid #1a1f23;font-size:11.5px}
+button:hover{filter:brightness(1.13)}
 button:active{transform:translateY(1px)}
 button.primary{background:linear-gradient(#e8853a,#c46320);color:#fff;border-color:#8a4110}
-.main-grid{display:grid;grid-template-columns:1fr auto;gap:14px;flex:1;min-height:0;align-items:stretch}
-.left-col{display:flex;flex-direction:column;gap:8px}
-.section-box{background:rgba(0,0,0,.14);border:1px solid #242a2f;border-radius:3px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.led-row{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px}
+button.blue{background:linear-gradient(#3c78b5,#275686);color:#fff;border-color:#1b3e63}
+
+.main-grid{display:grid;grid-template-columns:minmax(200px,1fr) auto;gap:10px;flex:1;min-height:0;align-items:stretch}
+.left-col{display:flex;flex-direction:column;gap:7px;min-width:0;overflow:auto}
+.section-box{background:rgba(0,0,0,.14);border:1px solid #242a2f;border-radius:3px;padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+.led-row{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:11.5px;white-space:nowrap}
 .led-row input{display:none}
-.led{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#555d64,#22272b);border:1px solid #15191c;box-shadow:inset 0 1px 2px #0008;flex-shrink:0}
+.led{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#555d64,#22272b);border:1px solid #15191c;box-shadow:inset 0 1px 2px #0008;flex-shrink:0}
 .led-row input:checked+.led{background:radial-gradient(circle at 35% 35%,#ffd2a6,#ff6b2b 55%,#9e2f0a);box-shadow:0 0 7px rgba(255,107,43,.75)}
-.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.faders{display:flex;gap:14px;padding:6px 10px;background:rgba(0,0,0,.16);border:1px solid #242a2f;border-radius:3px;align-items:center}
-.fader-col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-height:175px}
-.fader-col span{font-size:11px;color:var(--tx)}
+.row{display:flex;align-items:center;gap:6px}
+.size-row{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mu)}
+.size-row input[type=range]{flex:1;accent-color:var(--accent2);height:14px;cursor:pointer}
+
+.faders{display:flex;gap:8px;padding:6px 8px;background:rgba(0,0,0,.16);border:1px solid #242a2f;border-radius:3px;align-items:stretch}
+.fader-col{display:flex;flex-direction:column;align-items:center;gap:4px;width:44px;min-height:170px}
+.fader-col span{font-size:11px;color:var(--tx);white-space:nowrap}
 .fader-val{font-size:10px;color:var(--mu);font-variant-numeric:tabular-nums}
-.fader-track{position:relative;flex:1;width:30px;display:flex;align-items:center;justify-content:center}
+.fader-track{position:relative;flex:1;width:28px;display:flex;align-items:center;justify-content:center}
 input.vfader{
-  -webkit-appearance:none;appearance:none;width:130px;height:6px;
+  -webkit-appearance:none;appearance:none;width:125px;height:6px;
   transform:rotate(-90deg);background:#1b2024;border-radius:3px;border:1px solid #111518;cursor:pointer
 }
 input.vfader::-webkit-slider-thumb{
-  -webkit-appearance:none;width:16px;height:26px;border-radius:3px;
+  -webkit-appearance:none;width:15px;height:24px;border-radius:3px;
   background:linear-gradient(90deg,#9aa5ae,#eef3f7 45%,#7e8992);
   border:1px solid #1a1f24;box-shadow:0 1px 4px #0009
 }
-.demo-bar{display:flex;align-items:center;gap:6px;padding:6px 9px;background:var(--panel2);border:1px solid var(--bd);border-radius:3px;font-size:11px;color:var(--mu)}
-.status-pill{padding:2px 6px;border-radius:2px;background:#1e2429;color:var(--accent2);font-weight:600}
+
+.demo-bar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--panel2);border:1px solid var(--bd);border-radius:3px;font-size:11px;color:var(--mu)}
+.status-pill{padding:2px 6px;border-radius:2px;background:#1e2429;color:var(--accent2);font-weight:600;white-space:nowrap}
 .status-pill.live{color:#6ee787}
+#model-info{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
 #toast{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:#1f252a;border:1px solid var(--accent);color:#fff;padding:6px 12px;border-radius:4px;font-size:11px;display:none;z-index:20}
 </style>
-<!-- 100% Offline Local Three.js r128 + GLTFLoader bundled inside VST3 BinaryData -->
 <script src="three.js"></script>
 <script src="GLTFLoader.js"></script>
 </head>
@@ -62,6 +96,13 @@ input.vfader::-webkit-slider-thumb{
 <div class="app">
   <div class="stage-wrap">
     <canvas id="cv"></canvas>
+    <div class="stage-tip" id="stage-tip">Grab &amp; drag buddy outside window!</div>
+    <div id="dock-notice">
+      <div style="font-size:22px">🕺</div>
+      <strong id="dock-title">Buddy is floating on screen!</strong>
+      <small id="dock-sub">Grab him to move around, or drop him back right here to dock.</small>
+      <button id="btn-dock-center" class="blue">↩ Bring Back Inside</button>
+    </div>
     <div class="stage-hud">
       <span id="hud-mode">IDLE · 128 BPM</span>
       <div class="beat-dots" id="beat-dots">
@@ -73,10 +114,11 @@ input.vfader::-webkit-slider-thumb{
 
   <div class="ctrl">
     <div class="topbar">
-      <label for="dance-sel">Dance move</label>
+      <label for="dance-sel">Dance</label>
       <select id="dance-sel"></select>
       <button id="btn-glb" title="Import .glb character model">📁 .GLB</button>
       <button id="btn-json" title="Import TweenPose .json animation">🎞 .JSON</button>
+      <button id="btn-popout" class="blue" title="Pop buddy out onto FL Studio / desktop">↗ Pop Out</button>
       <input id="fi-glb" type="file" accept=".glb,.gltf" hidden>
       <input id="fi-json" type="file" accept=".json" hidden>
     </div>
@@ -85,7 +127,7 @@ input.vfader::-webkit-slider-thumb{
       <div class="left-col">
         <div class="section-box">
           <div class="row">
-            <label for="auto-switch" style="color:var(--mu)">Auto-switch</label>
+            <label for="auto-switch" style="color:var(--mu);white-space:nowrap">Auto-switch</label>
             <select id="auto-switch">
               <option value="0">Off (Manual)</option>
               <option value="1">Every 1 Beat</option>
@@ -104,6 +146,16 @@ input.vfader::-webkit-slider-thumb{
           <label class="led-row"><input type="checkbox" id="opt-mirror"><span class="led"></span>Mirror horizontally</label>
           <label class="led-row"><input type="checkbox" id="opt-solid" checked><span class="led"></span>Solid shading</label>
           <label class="led-row"><input type="checkbox" id="opt-audio" checked><span class="led"></span>Audio kick squash boost</label>
+        </div>
+
+        <div class="section-box">
+          <label class="led-row"><input type="checkbox" id="opt-ontop" checked><span class="led"></span>Keep floating buddy in front</label>
+          <label class="led-row"><input type="checkbox" id="opt-clickthrough"><span class="led"></span>Click-through when floating</label>
+          <div class="size-row">
+            <span>Float size</span>
+            <input type="range" id="f-floatsize" min="160" max="460" step="10" value="270">
+            <span id="v-floatsize">270px</span>
+          </div>
         </div>
       </div>
 
@@ -134,7 +186,7 @@ input.vfader::-webkit-slider-thumb{
     <div class="demo-bar">
       <span class="status-pill" id="daw-status">STANDALONE DEMO</span>
       <button id="demo-play" class="primary">▶ Demo Beat</button>
-      <label>BPM <input id="demo-bpm" type="number" value="128" min="40" max="240" style="width:54px"></label>
+      <label>BPM <input id="demo-bpm" type="number" value="128" min="40" max="240" style="width:52px"></label>
       <span style="flex:1"></span>
       <span id="model-info">Loading TestbiBasic.glb...</span>
     </div>
@@ -145,26 +197,69 @@ input.vfader::-webkit-slider-thumb{
 <script>
 (() => {
   'use strict';
+  const IS_OVERLAY = /overlay\.html$/i.test(window.location.pathname) || window.location.search.includes('overlay=1');
+  if (IS_OVERLAY) {
+    document.documentElement.style.background = 'transparent';
+    document.body.classList.add('overlay-mode');
+  }
+
   const $ = s => document.querySelector(s);
   const RAD = Math.PI / 180;
+  let apiSeq = 0;
+  function callHostApi(path) {
+    if (!hasDAWBridge && !window.location.hostname.includes('juce')) return;
+    fetch(path + (++apiSeq), { cache: 'no-store' }).catch(() => {});
+  }
+
   let toastTimer = null;
   function toast(msg) {
+    if (IS_OVERLAY) return;
     const el = $('#toast'); el.textContent = msg; el.style.display = 'block';
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 4500);
   }
 
-  // --- THREE.JS SCENE + FLOOR REFLECTION ---
+  // --- SHARED SETTINGS & CROSS-WINDOW SYNC (Main <-> Floating Overlay) ---
+  const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tweendance-sync-v11') : null;
+  const settings = {
+    danceId: 'stepping',
+    autoSwitch: 4,
+    shuffle: false,
+    syncChanges: true,
+    visible: true,
+    mirror: false,
+    solid: true,
+    audioBoost: true,
+    blend: 0.28,
+    speed: 1.0,
+    squash: 1.15,
+    reflect: 0.35
+  };
+  let lastCustomGlbBuf = null;
+  let lastCustomGlbName = '';
+
+  function broadcastState() {
+    if (!syncChannel || IS_OVERLAY) return;
+    syncChannel.postMessage({
+      type: 'state',
+      settings,
+      activeDanceId,
+      customDances: customDances.map(d => ({ id: d.id, name: d.name, project: d.project }))
+    });
+  }
+
+  // --- THREE.JS SCENE + FLOOR REFLECTION + CONFUSED '?' SPRITES ---
   const canvas = $('#cv');
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
   renderer.outputEncoding = THREE.sRGBEncoding;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-  camera.position.set(0, 0.25, 5.2);
+  camera.position.set(0, 0.25, IS_OVERLAY ? 4.8 : 5.2);
   camera.lookAt(0, -0.05, 0);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4450, 1.05));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4450, 1.08));
   const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
   keyLight.position.set(2.5, 4.5, 4.0);
   scene.add(keyLight);
@@ -174,7 +269,7 @@ input.vfader::-webkit-slider-thumb{
 
   const floorPlane = new THREE.Mesh(
     new THREE.CircleGeometry(1.45, 36),
-    new THREE.MeshBasicMaterial({ color: 0x0f1216, transparent: true, opacity: 0.35 })
+    new THREE.MeshBasicMaterial({ color: 0x0f1216, transparent: true, opacity: IS_OVERLAY ? 0.18 : 0.35 })
   );
   floorPlane.rotation.x = -Math.PI / 2;
   floorPlane.position.y = -1.24;
@@ -185,11 +280,42 @@ input.vfader::-webkit-slider-thumb{
   stageGroup.add(charRoot);
   scene.add(stageGroup);
 
-  // Real-time inverted floor reflection
   const reflectGroup = new THREE.Group();
   reflectGroup.scale.set(1, -1, 1);
   reflectGroup.position.y = -2.48;
   scene.add(reflectGroup);
+
+  // Cute floating '?' question-mark sprites shown while character is grabbed & confused
+  function makeQuestionMarkSprite(colorHex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.font = '900 94px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = '#1b1f24';
+    ctx.strokeText('?', 64, 68);
+    ctx.fillStyle = colorHex;
+    ctx.fillText('?', 64, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(0.46, 0.46, 1);
+    return sp;
+  }
+
+  const confusedGroup = new THREE.Group();
+  const qLeft  = makeQuestionMarkSprite('#ffd166');
+  const qRight = makeQuestionMarkSprite('#ff8c42');
+  qLeft.position.set(-0.55, 1.38, 0.15);
+  qRight.position.set(0.56, 1.48, 0.15);
+  qRight.scale.set(0.36, 0.36, 1);
+  confusedGroup.add(qLeft, qRight);
+  confusedGroup.visible = false;
+  scene.add(confusedGroup);
 
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect();
@@ -222,10 +348,15 @@ input.vfader::-webkit-slider-thumb{
     }
   }
 
+  function applySolidShading() {
+    const wire = !settings.solid;
+    parts.forEach(p => { if (p.mesh) [].concat(p.mesh.material).forEach(m => { m.wireframe = wire; }); });
+  }
+
   function rebuildReflection() {
     reflectGroup.clear();
     reflectClones = [];
-    const alpha = parseFloat($('#f-reflect').value) * 0.45;
+    const alpha = settings.reflect * 0.45;
     for (let i = 1; i < parts.length; i++) {
       const p = parts[i];
       if (!p.mesh) continue;
@@ -239,9 +370,11 @@ input.vfader::-webkit-slider-thumb{
     }
   }
 
-  function updateReflection() {
-    const val = parseFloat($('#f-reflect').value);
-    reflectGroup.visible = $('#opt-visible').checked && val > 0.01;
+  function updateReflection(showCharacter) {
+    const val = settings.reflect;
+    const hideWhileGrabbed = isCurrentlyGrabbed();
+    reflectGroup.visible = showCharacter && !hideWhileGrabbed && val > 0.01;
+    floorPlane.visible = showCharacter && !hideWhileGrabbed;
     if (!reflectGroup.visible) return;
     charRoot.updateMatrixWorld(true);
     const alpha = val * 0.45;
@@ -255,7 +388,7 @@ input.vfader::-webkit-slider-thumb{
     }
   }
 
-  // --- EXACT TWEENPOSE GLB LOADER (Paint 3D KHR_materials_pbrSpecularGlossiness compatible) ---
+  // --- GLB LOADER (Paint 3D KHR_materials_pbrSpecularGlossiness compatible) ---
   async function loadGLBBuffer(buf) {
     const dv = new DataView(buf);
     const jl = dv.getUint32(12, true);
@@ -406,19 +539,19 @@ input.vfader::-webkit-slider-thumb{
     });
 
     autoDetectRoles();
+    applySolidShading();
     blendPoses = resetPoseArray();
     rebuildReflection();
-    $('#model-info').textContent = `${label} (${meshes.length} parts)`;
+    if (!IS_OVERLAY) $('#model-info').textContent = `${label} (${meshes.length} parts)`;
   }
 
-  // Reconstruct a character directly from TweenPose's embedded g[] mesh data when present
   function buildCharacterFromTweenPoseGeometry(records, label) {
     charRoot.clear();
     parts = [];
     const makeMat = d => {
-      const settings = Object.assign({ color: 0xb8b8c8, roughness: 0.6, metalness: 0, side: THREE.DoubleSide }, d || {});
-      delete settings.map; delete settings.flipY;
-      const m = new THREE.MeshStandardMaterial(settings);
+      const st = Object.assign({ color: 0xb8b8c8, roughness: 0.6, metalness: 0, side: THREE.DoubleSide }, d || {});
+      delete st.map; delete st.flipY;
+      const m = new THREE.MeshStandardMaterial(st);
       if (d && d.map) {
         m.map = new THREE.TextureLoader().load(d.map);
         m.map.flipY = d.flipY !== false;
@@ -457,9 +590,10 @@ input.vfader::-webkit-slider-thumb{
       }
     });
 
+    applySolidShading();
     blendPoses = resetPoseArray();
     rebuildReflection();
-    $('#model-info').textContent = `${label} (${parts.length - 1} parts from JSON)`;
+    if (!IS_OVERLAY) $('#model-info').textContent = `${label} (${parts.length - 1} parts)`;
   }
 
   function buildFallbackCharacter() {
@@ -477,6 +611,69 @@ input.vfader::-webkit-slider-thumb{
     buildCharacterFromScene(g, 'Fallback Rig');
   }
 
+  // --- RAYCAST CLICK & DRAG INTERACTION (CONFUSED GRAB + DRAG OUT) ---
+  const raycaster = new THREE.Raycaster();
+  const ptrNdc = new THREE.Vector2();
+  let localGrab = false;
+  let localLastX = 0, localLastY = 0;
+  let localVx = 0, localVy = 0;
+  let wasGrabbed = false;
+  let landingBounce = 0;
+
+  function hitTestCharacter(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    ptrNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    ptrNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(ptrNdc, camera);
+    const meshes = parts.slice(1).map(p => p.mesh).filter(Boolean);
+    return raycaster.intersectObjects(meshes, false).length > 0;
+  }
+
+  function isCurrentlyGrabbed() {
+    return localGrab || !!daw.grabbed;
+  }
+
+  canvas.addEventListener('pointermove', e => {
+    if (localGrab) {
+      localVx = localVx * 0.55 + Math.max(-50, Math.min(50, e.clientX - localLastX)) * 0.45;
+      localVy = localVy * 0.55 + Math.max(-50, Math.min(50, e.clientY - localLastY)) * 0.45;
+      localLastX = e.clientX;
+      localLastY = e.clientY;
+      return;
+    }
+    const over = hitTestCharacter(e.clientX, e.clientY);
+    canvas.classList.toggle('grabbable', over);
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    // In overlay mode, clicking anywhere near/on the buddy grabs him; in main mode, raycast the character
+    const hit = IS_OVERLAY ? true : hitTestCharacter(e.clientX, e.clientY);
+    if (!hit) return;
+
+    localGrab = true;
+    localLastX = e.clientX;
+    localLastY = e.clientY;
+    localVx = 0; localVy = 0;
+    canvas.classList.add('grabbing');
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+    callHostApi(IS_OVERLAY ? '/api/grab/start/float/' : '/api/grab/start/main/');
+  });
+
+  function endLocalGrab() {
+    if (!localGrab) return;
+    localGrab = false;
+    localVx = 0; localVy = 0;
+    canvas.classList.remove('grabbing');
+    callHostApi('/api/grab/end/');
+  }
+
+  canvas.addEventListener('pointerup', endLocalGrab);
+  canvas.addEventListener('pointercancel', endLocalGrab);
+  window.addEventListener('pointerup', endLocalGrab);
+
   // --- TWEENPOSE .JSON ANIMATION ENGINE ---
   function bez(u, e) {
     let lo = 0, hi = 1, t = u;
@@ -488,7 +685,7 @@ input.vfader::-webkit-slider-thumb{
     return 3*(1-t)**2*t*e[1] + 3*(1-t)*t*t*e[3] + t**3;
   }
 
-  const customDances = [];
+  let customDances = [];
 
   function applyTweenPoseRig(proj) {
     if (!proj.r || proj.r.length !== parts.length) return;
@@ -538,7 +735,7 @@ input.vfader::-webkit-slider-thumb{
     return base;
   }
 
-  // --- BUILT-IN PROCEDURAL DANCES (IDLE + 7 BEAT-SYNCED MOVES) ---
+  // --- ANIMATIONS: CONFUSED GRAB + IDLE + 7 BEAT-SYNCED PROCEDURAL DANCES ---
   const PROCEDURAL_DANCES = [
     { id: 'stepping', name: 'Stepping (Fruity Classic)' },
     { id: 'squish',   name: 'Hyper Squish & Bounce' },
@@ -548,6 +745,59 @@ input.vfader::-webkit-slider-thumb{
     { id: 'headbang', name: 'Beat Headbang' },
     { id: 'rubber',   name: 'Rubber Transform' }
   ];
+
+  // Confused dangling animation while clicked / dragged!
+  function computeConfusedGrabPose(tSec, vx, vy) {
+    const pose = resetPoseArray();
+    const idx = p => parts.indexOf(p);
+    const swingZ = Math.max(-34, Math.min(34, vx * 1.45));
+    const swingX = Math.max(-24, Math.min(24, -vy * 0.9));
+
+    // Gently dangling & slightly stretched vertically while held up
+    pose[0][0] = Math.sin(tSec * 4.5) * 0.04;
+    pose[0][1] = 0.08 + Math.sin(tSec * 5.2) * 0.04;
+    pose[0][3] = 8 + swingX;
+    pose[0][4] = Math.sin(tSec * 2.1) * 12;
+    pose[0][5] = swingZ + Math.sin(tSec * 3.8) * 6;
+    pose[0][6] = 0.94;
+    pose[0][7] = 1.09;
+    pose[0][8] = 0.94;
+
+    // Puzzled head: cocked sideways, double-take looking left/right & slightly up
+    const h = idx(roleMap.head);
+    if (h > 0) {
+      const lookCycle = Math.sin(tSec * 2.6);
+      const lookSnap = Math.sign(lookCycle) * Math.pow(Math.abs(lookCycle), 0.55);
+      pose[h][3] = -14 + Math.sin(tSec * 4.0) * 6;
+      pose[h][4] = lookSnap * 34;
+      pose[h][5] = 22 * Math.sin(tSec * 1.6) - swingZ * 0.35;
+    }
+
+    // Arms: confused shrug / little mid-air flailing
+    const aL = idx(roleMap.armL), aR = idx(roleMap.armR);
+    if (aL > 0) {
+      pose[aL][5] = 48 + Math.sin(tSec * 11.5) * 18 - swingZ * 0.5;
+      pose[aL][4] = 24 + Math.cos(tSec * 6.0) * 14;
+      pose[aL][3] = -18 + Math.sin(tSec * 8.5) * 12;
+    }
+    if (aR > 0) {
+      pose[aR][5] = -42 - Math.cos(tSec * 11.0) * 18 - swingZ * 0.5;
+      pose[aR][4] = -24 + Math.sin(tSec * 5.5) * 14;
+      pose[aR][3] = -14 + Math.cos(tSec * 9.0) * 12;
+    }
+
+    // Legs: dangling & kicking gently in mid-air
+    const lL = idx(roleMap.legL), lR = idx(roleMap.legR);
+    if (lL > 0) {
+      pose[lL][3] = 12 + Math.sin(tSec * 9.5) * 26;
+      pose[lL][5] = -10 - swingZ * 0.45;
+    }
+    if (lR > 0) {
+      pose[lR][3] = 12 - Math.sin(tSec * 9.5) * 26;
+      pose[lR][5] =  10 - swingZ * 0.45;
+    }
+    return pose;
+  }
 
   function computeIdlePose(tSec) {
     const pose = resetPoseArray();
@@ -692,6 +942,7 @@ input.vfader::-webkit-slider-thumb{
   }
 
   function refreshDanceDropdown() {
+    if (IS_OVERLAY) return;
     const sel = $('#dance-sel');
     sel.innerHTML = '';
     for (const d of allDances()) {
@@ -702,99 +953,180 @@ input.vfader::-webkit-slider-thumb{
     sel.value = activeDanceId;
   }
 
-  function switchDanceNow(nextId) {
+  function switchDanceNow(nextId, fromSync = false) {
     if (nextId === activeDanceId) return;
     const prevCustom = customDances.find(d => d.id === activeDanceId);
     const nextCustom = customDances.find(d => d.id === nextId);
     if (prevCustom && !nextCustom) restoreAutoRig();
     if (nextCustom) applyTweenPoseRig(nextCustom.project);
     activeDanceId = nextId;
-    $('#dance-sel').value = activeDanceId;
+    settings.danceId = nextId;
+    if (!IS_OVERLAY) $('#dance-sel').value = activeDanceId;
+    if (!fromSync) broadcastState();
   }
-
-  $('#dance-sel').onchange = e => {
-    const wanted = e.target.value;
-    if ($('#opt-sync').checked && daw.isPlaying) {
-      pendingDanceId = wanted;
-    } else {
-      pendingDanceId = null;
-      switchDanceNow(wanted);
-    }
-  };
 
   // --- DAW TRANSPORT BRIDGE ---
   let hasDAWBridge = false;
-  const daw = { isPlaying: false, bpm: 128, ppq: 0, barStart: 0, barCount: 0, sigNum: 4, sigDen: 4, rms: 0, kick: 0 };
+  const daw = {
+    isPlaying: false, bpm: 128, ppq: 0, barStart: 0, barCount: 0,
+    sigNum: 4, sigDen: 4, rms: 0, kick: 0,
+    floating: false, grabbed: false, overDock: false, vx: 0, vy: 0
+  };
 
   window.__onDAWState = state => {
     if (!hasDAWBridge) {
       hasDAWBridge = true;
-      const pill = $('#daw-status');
-      pill.textContent = 'DAW SYNC LIVE';
-      pill.classList.add('live');
-      $('#demo-play').style.display = 'none';
-      $('#demo-bpm').parentElement.style.display = 'none';
+      if (!IS_OVERLAY) {
+        const pill = $('#daw-status');
+        pill.textContent = 'DAW SYNC LIVE';
+        pill.classList.add('live');
+        $('#demo-play').style.display = 'none';
+        $('#demo-bpm').parentElement.style.display = 'none';
+      }
     }
     Object.assign(daw, state);
+    // Sync C++ release cleanly back to localGrab
+    if (!daw.grabbed && localGrab) {
+      localGrab = false;
+      canvas.classList.remove('grabbing');
+    }
+    if (!IS_OVERLAY) {
+      const notice = $('#dock-notice');
+      notice.classList.toggle('visible', !!daw.floating);
+      notice.classList.toggle('drop-hot', !!daw.overDock);
+      $('#dock-title').textContent = daw.overDock ? 'Drop to dock buddy back!' : 'Buddy is floating on screen!';
+      $('#stage-tip').style.display = daw.floating ? 'none' : 'block';
+      $('#btn-popout').textContent = daw.floating ? '↩ Dock' : '↗ Pop Out';
+    }
   };
 
-  let demoPlaying = false, demoLastTs = performance.now(), demoPpq = 0;
-  $('#demo-play').onclick = () => {
-    demoPlaying = !demoPlaying;
-    demoLastTs = performance.now();
-    $('#demo-play').textContent = demoPlaying ? '■ Stop Demo' : '▶ Demo Beat';
-  };
-
-  // --- FILE IMPORTERS (.GLB & TWEENPOSE .JSON) ---
-  $('#btn-glb').onclick = () => $('#fi-glb').click();
-  $('#btn-json').onclick = () => $('#fi-json').click();
-
-  $('#fi-glb').onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
-    try {
-      const sc = await loadGLBBuffer(await file.arrayBuffer());
-      buildCharacterFromScene(sc, file.name);
-      toast('Loaded model: ' + file.name);
-    } catch (err) { toast('GLB load failed: ' + err.message); }
-    e.target.value = '';
-  };
-
-  $('#fi-json').onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
-    try {
-      const proj = JSON.parse(await file.text());
-      if (!proj || !Array.isArray(proj.r) || !Array.isArray(proj.k))
-        throw new Error('Not a valid TweenPose v2 .json project.');
-      if (proj.r.length !== parts.length && Array.isArray(proj.g) && proj.g.length === proj.r.length) {
-        buildCharacterFromTweenPoseGeometry(proj.g, file.name);
-      } else if (proj.r.length !== parts.length) {
-        toast(`Note: JSON has ${proj.r.length} parts vs model's ${parts.length} parts.`);
+  // --- CROSS-WINDOW BROADCASTCHANNEL HANDLER ---
+  if (syncChannel) {
+    syncChannel.onmessage = async ev => {
+      const msg = ev.data;
+      if (!msg) return;
+      if (IS_OVERLAY) {
+        if (msg.type === 'state') {
+          Object.assign(settings, msg.settings || {});
+          if (Array.isArray(msg.customDances)) customDances = msg.customDances;
+          applySolidShading();
+          if (msg.activeDanceId && msg.activeDanceId !== activeDanceId) {
+            switchDanceNow(msg.activeDanceId, true);
+          }
+        } else if (msg.type === 'glb' && msg.buffer) {
+          try {
+            const sc = await loadGLBBuffer(msg.buffer);
+            buildCharacterFromScene(sc, msg.name || 'Custom.glb');
+          } catch (_) {}
+        } else if (msg.type === 'jsonGeom' && Array.isArray(msg.g)) {
+          buildCharacterFromTweenPoseGeometry(msg.g, msg.name || 'Custom.json');
+        }
+      } else if (msg.type === 'requestSync') {
+        if (lastCustomGlbBuf) {
+          syncChannel.postMessage({ type: 'glb', buffer: lastCustomGlbBuf.slice(0), name: lastCustomGlbName });
+        }
+        broadcastState();
       }
-      const id = 'custom_' + Date.now();
-      const name = file.name.replace(/\.json$/i, '');
-      customDances.push({ id, name, project: proj });
-      refreshDanceDropdown();
-      switchDanceNow(id);
-      toast('Imported TweenPose dance: ' + name);
-    } catch (err) { toast('JSON import error: ' + err.message); }
-    e.target.value = '';
-  };
+    };
+  }
 
-  // --- SLIDER LABELS & CONTROLS ---
-  const bindFader = (id, vid, fmt) => {
-    const inp = $(id), out = $(vid);
-    const upd = () => { out.textContent = fmt(parseFloat(inp.value)); };
-    inp.oninput = upd; upd();
-  };
-  bindFader('#f-blend',   '#v-blend',   v => Math.round(v * 100) + '%');
-  bindFader('#f-speed',   '#v-speed',   v => v.toFixed(2) + 'x');
-  bindFader('#f-squash',  '#v-squash',  v => Math.round(v * 100) + '%');
-  bindFader('#f-reflect', '#v-reflect', v => Math.round(v * 100) + '%');
+  // --- MAIN PANEL CONTROLS ---
+  let demoPlaying = false, demoLastTs = performance.now(), demoPpq = 0;
 
-  $('#opt-solid').onchange = e => {
-    const wire = !e.target.checked;
-    parts.forEach(p => { if (p.mesh) [].concat(p.mesh.material).forEach(m => { m.wireframe = wire; }); });
-  };
+  if (!IS_OVERLAY) {
+    $('#dance-sel').onchange = e => {
+      const wanted = e.target.value;
+      if (settings.syncChanges && daw.isPlaying) {
+        pendingDanceId = wanted;
+      } else {
+        pendingDanceId = null;
+        switchDanceNow(wanted);
+      }
+    };
+
+    $('#auto-switch').onchange = e => { settings.autoSwitch = parseInt(e.target.value, 10) || 0; broadcastState(); };
+    $('#opt-shuffle').onchange = e => { settings.shuffle = e.target.checked; broadcastState(); };
+    $('#opt-sync').onchange    = e => { settings.syncChanges = e.target.checked; broadcastState(); };
+    $('#opt-visible').onchange = e => { settings.visible = e.target.checked; broadcastState(); };
+    $('#opt-mirror').onchange  = e => { settings.mirror = e.target.checked; broadcastState(); };
+    $('#opt-solid').onchange   = e => { settings.solid = e.target.checked; applySolidShading(); broadcastState(); };
+    $('#opt-audio').onchange   = e => { settings.audioBoost = e.target.checked; broadcastState(); };
+
+    $('#opt-ontop').onchange = e => { callHostApi('/api/ontop/' + (e.target.checked ? '1/' : '0/')); };
+    $('#opt-clickthrough').onchange = e => { callHostApi('/api/clickthrough/' + (e.target.checked ? '1/' : '0/')); };
+
+    $('#f-floatsize').oninput = e => {
+      const sz = parseInt(e.target.value, 10) || 270;
+      $('#v-floatsize').textContent = sz + 'px';
+      callHostApi('/api/floatsize/' + sz + '/');
+    };
+
+    $('#btn-popout').onclick = () => {
+      if (daw.floating) callHostApi('/api/dock/');
+      else callHostApi('/api/popout/');
+    };
+    $('#btn-dock-center').onclick = () => callHostApi('/api/dock/');
+
+    $('#demo-play').onclick = () => {
+      demoPlaying = !demoPlaying;
+      demoLastTs = performance.now();
+      $('#demo-play').textContent = demoPlaying ? '■ Stop Demo' : '▶ Demo Beat';
+    };
+
+    $('#btn-glb').onclick = () => $('#fi-glb').click();
+    $('#btn-json').onclick = () => $('#fi-json').click();
+
+    $('#fi-glb').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        lastCustomGlbBuf = buf.slice(0);
+        lastCustomGlbName = file.name;
+        const sc = await loadGLBBuffer(buf);
+        buildCharacterFromScene(sc, file.name);
+        if (syncChannel) syncChannel.postMessage({ type: 'glb', buffer: lastCustomGlbBuf.slice(0), name: file.name });
+        toast('Loaded model: ' + file.name);
+      } catch (err) { toast('GLB load failed: ' + err.message); }
+      e.target.value = '';
+    };
+
+    $('#fi-json').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const proj = JSON.parse(await file.text());
+        if (!proj || !Array.isArray(proj.r) || !Array.isArray(proj.k))
+          throw new Error('Not a valid TweenPose v2 .json project.');
+        if (proj.r.length !== parts.length && Array.isArray(proj.g) && proj.g.length === proj.r.length) {
+          buildCharacterFromTweenPoseGeometry(proj.g, file.name);
+          if (syncChannel) syncChannel.postMessage({ type: 'jsonGeom', g: proj.g, name: file.name });
+        } else if (proj.r.length !== parts.length) {
+          toast(`Note: JSON has ${proj.r.length} parts vs model's ${parts.length} parts.`);
+        }
+        const id = 'custom_' + Date.now();
+        const name = file.name.replace(/\.json$/i, '');
+        customDances.push({ id, name, project: proj });
+        refreshDanceDropdown();
+        switchDanceNow(id);
+        toast('Imported TweenPose dance: ' + name);
+      } catch (err) { toast('JSON import error: ' + err.message); }
+      e.target.value = '';
+    };
+
+    const bindFader = (id, vid, key, fmt) => {
+      const inp = $(id), out = $(vid);
+      const upd = () => {
+        const v = parseFloat(inp.value);
+        settings[key] = v;
+        out.textContent = fmt(v);
+        broadcastState();
+      };
+      inp.oninput = upd; upd();
+    };
+    bindFader('#f-blend',   '#v-blend',   'blend',   v => Math.round(v * 100) + '%');
+    bindFader('#f-speed',   '#v-speed',   'speed',   v => v.toFixed(2) + 'x');
+    bindFader('#f-squash',  '#v-squash',  'squash',  v => Math.round(v * 100) + '%');
+    bindFader('#f-reflect', '#v-reflect', 'reflect', v => Math.round(v * 100) + '%');
+  }
 
   // --- MAIN 60 FPS ANIMATION LOOP ---
   let lastBeatInt = -1;
@@ -802,7 +1134,7 @@ input.vfader::-webkit-slider-thumb{
     requestAnimationFrame(animate);
     const tSec = now * 0.001;
 
-    if (!hasDAWBridge) {
+    if (!hasDAWBridge && !IS_OVERLAY) {
       daw.bpm = Math.max(40, Math.min(240, Number($('#demo-bpm').value) || 128));
       daw.isPlaying = demoPlaying;
       if (demoPlaying) {
@@ -817,19 +1149,20 @@ input.vfader::-webkit-slider-thumb{
       demoLastTs = now;
     }
 
-    const speed = parseFloat($('#f-speed').value);
-    const squash = parseFloat($('#f-squash').value);
-    const blend = parseFloat($('#f-blend').value);
-    const kick = $('#opt-audio').checked ? daw.kick : 0;
+    const speed = settings.speed;
+    const squash = settings.squash;
+    const blend = settings.blend;
+    const kick = settings.audioBoost ? daw.kick : 0;
 
+    // Beat / bar tracking & auto-switch (driven by main window, synced to overlay)
     const beatInt = Math.floor(daw.ppq);
-    if (daw.isPlaying && beatInt !== lastBeatInt) {
+    if (!IS_OVERLAY && daw.isPlaying && beatInt !== lastBeatInt) {
       lastBeatInt = beatInt;
       if (pendingDanceId) {
         switchDanceNow(pendingDanceId);
         pendingDanceId = null;
       }
-      const interval = parseInt($('#auto-switch').value, 10);
+      const interval = settings.autoSwitch;
       if (interval > 0) {
         const block = Math.floor(daw.ppq / interval);
         if (block !== lastSwitchBlock) {
@@ -837,7 +1170,7 @@ input.vfader::-webkit-slider-thumb{
           const list = allDances();
           if (list.length > 1) {
             let nextIdx;
-            if ($('#opt-shuffle').checked) {
+            if (settings.shuffle) {
               do { nextIdx = Math.floor(Math.random() * list.length); }
               while (list[nextIdx].id === activeDanceId);
             } else {
@@ -850,19 +1183,46 @@ input.vfader::-webkit-slider-thumb{
       }
     }
 
-    const beatInBar = ((Math.floor(daw.ppq - daw.barStart) % daw.sigNum) + daw.sigNum) % daw.sigNum;
-    const dots = $('#beat-dots').children;
-    for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', daw.isPlaying && i === beatInBar);
-    $('#hud-mode').textContent = daw.isPlaying
-      ? `${activeDanceId.toUpperCase()} · ${Math.round(daw.bpm)} BPM · BAR ${daw.barCount + 1}`
-      : `IDLE · ${Math.round(daw.bpm)} BPM`;
+    const grabbedNow = isCurrentlyGrabbed();
+    if (wasGrabbed && !grabbedNow) {
+      // Trigger a fun bouncy landing squish right when you let him go!
+      landingBounce = 1.0;
+    }
+    wasGrabbed = grabbedNow;
+    if (landingBounce > 0.005) landingBounce *= 0.86; else landingBounce = 0;
 
-    stageGroup.visible = $('#opt-visible').checked;
-    stageGroup.scale.x = $('#opt-mirror').checked ? -1 : 1;
+    if (!IS_OVERLAY) {
+      const beatInBar = ((Math.floor(daw.ppq - daw.barStart) % daw.sigNum) + daw.sigNum) % daw.sigNum;
+      const dots = $('#beat-dots').children;
+      for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', daw.isPlaying && !grabbedNow && i === beatInBar);
+      $('#hud-mode').textContent = grabbedNow
+        ? `HUH?! · CONFUSED`
+        : (daw.isPlaying
+          ? `${activeDanceId.toUpperCase()} · ${Math.round(daw.bpm)} BPM · BAR ${daw.barCount + 1}`
+          : `IDLE · ${Math.round(daw.bpm)} BPM`);
+    }
 
-    if (parts.length) {
+    // Decide whether THIS viewport should show the character
+    const showCharHere = settings.visible && (IS_OVERLAY ? !!daw.floating : !daw.floating);
+    stageGroup.visible = showCharHere;
+    stageGroup.scale.x = settings.mirror ? -1 : 1;
+
+    // Floating '?' marks while grabbed!
+    confusedGroup.visible = showCharHere && grabbedNow;
+    if (confusedGroup.visible) {
+      qLeft.position.y  = 1.38 + Math.sin(tSec * 7.0) * 0.09;
+      qRight.position.y = 1.48 + Math.cos(tSec * 7.5) * 0.09;
+      qLeft.material.rotation  =  0.18 + Math.sin(tSec * 5.0) * 0.16;
+      qRight.material.rotation = -0.22 + Math.cos(tSec * 5.4) * 0.16;
+    }
+
+    if (parts.length && showCharHere) {
       let target;
-      if (!daw.isPlaying) {
+      if (grabbedNow) {
+        const vx = hasDAWBridge ? daw.vx : localVx;
+        const vy = hasDAWBridge ? daw.vy : localVy;
+        target = computeConfusedGrabPose(tSec, vx, vy);
+      } else if (!daw.isPlaying) {
         target = computeIdlePose(tSec);
       } else {
         const custom = customDances.find(d => d.id === activeDanceId);
@@ -878,7 +1238,17 @@ input.vfader::-webkit-slider-thumb{
         }
       }
 
-      const alpha = 1 - Math.pow(blend, 0.45) * 0.92;
+      // Apply landing bounce squish when dropped!
+      if (landingBounce > 0.01) {
+        const lb = Math.sin(landingBounce * Math.PI * 2) * landingBounce * 0.34;
+        target[0][7] *= Math.max(0.55, 1 - lb);
+        target[0][6] *= (1 + lb * 0.65);
+        target[0][8] *= (1 + lb * 0.65);
+        target[0][1] -= Math.max(0, lb * 0.25);
+      }
+
+      // Snappy response when grabbed so confused reaction feels instant
+      const alpha = grabbedNow ? 0.42 : (1 - Math.pow(blend, 0.45) * 0.92);
       for (let i = 0; i < parts.length; i++) {
         if (!blendPoses[i]) blendPoses[i] = [...target[i]];
         for (let j = 0; j < 9; j++) {
@@ -886,7 +1256,10 @@ input.vfader::-webkit-slider-thumb{
         }
       }
       applyPoseInstant(blendPoses);
-      updateReflection();
+      updateReflection(showCharHere);
+    } else {
+      reflectGroup.visible = false;
+      floorPlane.visible = false;
     }
 
     renderer.render(scene, camera);
@@ -897,7 +1270,12 @@ input.vfader::-webkit-slider-thumb{
     .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
     .then(buf => loadGLBBuffer(buf))
     .then(sc => buildCharacterFromScene(sc, 'TestbiBasic.glb'))
-    .catch(() => { buildFallbackCharacter(); });
+    .catch(() => { buildFallbackCharacter(); })
+    .finally(() => {
+      if (IS_OVERLAY && syncChannel) {
+        syncChannel.postMessage({ type: 'requestSync' });
+      }
+    });
 
   requestAnimationFrame(animate);
 })();

@@ -1,17 +1,15 @@
-# TweenDance VST3
+# TweenDance VST3 v1.1
 
-A Fruity-Dance-inspired 3D beat-synced dancing VST3 plugin built with **JUCE 8 + WebView2 + Three.js r128**, designed specifically for **TweenPose Studio** models (`.glb`) and animation projects (`.json`).
+A Fruity-Dance-inspired 3D beat-synced dancing VST3 plugin built with **JUCE 8 + WebView2 + Three.js r128**, tailored for **TweenPose Studio** models (`.glb`) and animation projects (`.json`).
 
-## Features
-- **100% Offline Ready**: Three.js r128, GLTFLoader, and your default `TestbiBasic.glb` character are compiled directly inside the `.vst3` binary.
-- **DAW Beat Sync**: Reads live BPM, PPQ beat phase, bar count, time signature, and low-end kick energy from FL Studio (or any VST3 host).
-- **Idle + 7 Beat-Synced Procedural Dances**: Gentle breathing & sway when paused; energetic squash-and-stretch, stepping, groove twist, arm wave, spinning star, headbang, and rubber transform when playing.
-- **Auto-Switch**: Automatically cycles or shuffles dances every **1 Beat, 2 Beats, 1 Bar, 2 Bars, or 4 Bars**, snapping cleanly on the beat with **Sync changes** and smooth **Blend** crossfading.
-- **TweenPose `.glb` & `.json` Importer**: Load new `.glb` characters (including Paint 3D `KHR_materials_pbrSpecularGlossiness` textures) and import TweenPose v2 `.json` animations directly into the dance list.
+## What's New in v1.1
+- **Click & Drag Out of the Window**: Grab your character right off the plugin stage and pull him anywhere across FL Studio or your desktop into a transparent, borderless always-on-top overlay!
+- **Confused Grab Animation**: While you're holding or dragging him, he pauses dancing, dangles with mouse-drag inertia, cocks his head side-to-side, kicks his legs, and spawns floating `?` question marks above his head — then lands with a bouncy squish and immediately jumps back into beat-synced dancing when you let go!
+- **Auto Re-Dock + Quick Controls**: Drop him back over the plugin window (or click **Dock**) to put him back inside, adjust **Float size**, toggle **Keep floating buddy in front**, or turn on **Click-through when floating** so you can edit your Playlist right underneath him.
+- **Layout Fix**: Widened default window (`880x440`) and tightened toolbar/fader spacing so `.GLB`, `.JSON`, `Pop Out`, and all 4 faders (`Blend`, `Speed`, `Squash`, `Reflect`) fit cleanly with zero clipping.
+- **Cross-Window Model & Animation Sync**: Imported `.glb` models and TweenPose `.json` animations stay automatically synced even when popped out onto your screen.
 
-## How to Build the Windows `.vst3` (No Local Setup Needed)
-1. Create a new GitHub repository and upload all files from this archive (keeping the folder structure, including `.github/workflows/build-vst3.yml`).
-2. Go to your repository's **Actions** tab, select **Build TweenDance VST3 (Windows)**, and click **Run workflow** (it also runs automatically on every push to `main`).
-3. Download **`TweenDance-Windows-VST3.zip`** from the completed run's **Artifacts** section.
-4. Copy **`TweenDance.vst3`** into `C:\Program Files\Common Files\VST3\`.
-5. In **FL Studio**: open **Options → Manage plugins → Find installed plugins**, then add **TweenDance** to your Master or any Mixer track.
+## How to Update Your GitHub Repo & Rebuild
+1. Replace `CMakeLists.txt`, `Source/*`, `ui/index.html`, and `.github/workflows/build-vst3.yml` in your `TweenDance` repo with the files from this ZIP.
+2. Push to `main` (or run **Build TweenDance VST3 (Windows)** in the **Actions** tab).
+3. Download **`TweenDance-Windows-VST3.zip`** from the green run's **Artifacts**, unzip **`TweenDance.vst3`**, and replace the copy in `C:\Program Files\Common Files\VST3\`.

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(TweenDance VERSION 1.0.0)
+project(TweenDance VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,6 +58,7 @@ target_link_libraries(TweenDance
         TweenDanceAssets
         juce::juce_audio_utils
         juce::juce_gui_extra
+        $<$<BOOL:${WIN32}>:dwmapi>
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

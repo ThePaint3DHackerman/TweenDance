@@ -54,7 +54,7 @@ void TweenDanceAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         }
     }
 
-    // 2. Analyze RMS + low-frequency kick envelope for extra squash & stretch
+    // 2. Analyze stereo RMS + low-end kick envelope
     const int numChannels = buffer.getNumChannels();
     const int numSamples  = buffer.getNumSamples();
     if (numChannels > 0 && numSamples > 0)
