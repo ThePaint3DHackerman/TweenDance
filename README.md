@@ -1,6 +1,9 @@
-# TweenDance VST3 v1.3
+# TweenDance VST3 v1.4 (FL Studio Native Minimalist Redesign)
 
-## What's Fixed & Added in v1.3
-- **Fixed Model Clipping:** Expanded the transparent detached overlay buffer (`1.65x x 1.75x`) while pulling the overlay camera back (`z = 8.2`) and docked camera back (`z = 6.2`) so bouncing, rubber squash-and-stretch, and wide models never get sliced off by the viewport edge. Replaced the hard floor disc with a smooth radial-fade contact shadow.
-- **Clean DAW-Native Interface:** Removed emojis and casual placeholder text, widened the `Scale` readout (`460px` no longer clips), and added automatic rig detection that labels models accurately as `rigged .glb` (skinned or multi-part) or `.glb` (single unrigged mesh).
-- **Animation Cycle Pool (Skip List + Multi-Import):** Added a dedicated `Cycle Pool` tab where you can import one or multiple `.json` animations, uncheck any built-in or custom animation to skip it during sequential/random auto-switch, preview moves directly, or delete imported `.json` items. Skipped animations are saved in FL Studio project state.
+## What's Changed in v1.4
+- **Fruity Dance Minimalist Control Panel (No Dock):** Removed the docked 3D preview box completely. The plugin opens as a compact `540x246` FL Studio control panel (`#353c42` matte slate, custom FL-style vertical faders with tick marks, colored rails, and grooved metallic thumbs, glowing orange-red LED toggles, and dark scrollbars), while your 3D model automatically floats beside it on screen.
+- **Collapsible Menus:** Advanced options live in two compact collapsible drawers (**Cycle & Animations** and **Model & Display**) that automatically expand and shrink the plugin window height on demand.
+- **No Question Mark Graphics:** Removed the floating `?` sprites during grab/drag while keeping the puzzled head-tilt & dangling pose.
+- **Drop Shadow Toggle:** Added a **Drop shadow** LED switch right in the main panel to toggle the soft radial floor shadow on or off.
+- **True `On desktop` Behavior:** Turning **On desktop** off automatically hides the floating character whenever you switch away from FL Studio; leaving it on lets it stay over your desktop/other apps.
+- **Accurate `.glb` Labeling & Cycle Skip List:** Detects `rigged .glb` vs `.glb`, supports multi-file `.json` animation imports, and lets you uncheck any animation in **Cycle & Animations** to skip it during sequential/random auto-switch.

@@ -6,7 +6,7 @@
 namespace
 {
 constexpr uint32_t kStateMagic   = 0x5457444E; // 'TWDN'
-constexpr uint32_t kStateVersion = 1;
+constexpr uint32_t kStateVersion = 2;
 }
 
 TweenDanceAudioProcessor::TweenDanceAudioProcessor()
@@ -158,6 +158,30 @@ juce::MemoryBlock TweenDanceAudioProcessor::getSavedCustomGlbBytes() const
     return savedCustomGlbBytes;
 }
 
+void TweenDanceAudioProcessor::setSavedOverlayCenter (int x, int y)
+{
+    const juce::ScopedLock sl (stateLock);
+    hasOverlayCenter = true;
+    savedOverlayX = x;
+    savedOverlayY = y;
+}
+
+bool TweenDanceAudioProcessor::getSavedOverlayCenter (int& outX, int& outY) const
+{
+    const juce::ScopedLock sl (stateLock);
+    if (! hasOverlayCenter)
+        return false;
+    outX = savedOverlayX;
+    outY = savedOverlayY;
+    return true;
+}
+
+void TweenDanceAudioProcessor::clearSavedOverlayCenter()
+{
+    const juce::ScopedLock sl (stateLock);
+    hasOverlayCenter = false;
+}
+
 void TweenDanceAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     const juce::ScopedLock sl (stateLock);
@@ -170,6 +194,9 @@ void TweenDanceAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     out.writeInt64 (static_cast<int64_t> (savedCustomGlbBytes.getSize()));
     if (savedCustomGlbBytes.getSize() > 0)
         out.write (savedCustomGlbBytes.getData(), savedCustomGlbBytes.getSize());
+    out.writeBool (hasOverlayCenter);
+    out.writeInt (savedOverlayX);
+    out.writeInt (savedOverlayY);
 }
 
 void TweenDanceAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
@@ -180,7 +207,7 @@ void TweenDanceAudioProcessor::setStateInformation (const void* data, int sizeIn
     juce::MemoryInputStream in (data, static_cast<size_t> (sizeInBytes), false);
     const auto magic = static_cast<uint32_t> (in.readInt());
     const auto version = static_cast<uint32_t> (in.readInt());
-    if (magic != kStateMagic || version != kStateVersion)
+    if (magic != kStateMagic || (version != 1 && version != kStateVersion))
         return;
 
     const auto uiJson     = in.readString();
@@ -195,11 +222,23 @@ void TweenDanceAudioProcessor::setStateInformation (const void* data, int sizeIn
         in.read (glbBytes.getData(), static_cast<int> (glbSize));
     }
 
+    bool hasPos = false;
+    int px = 0, py = 0;
+    if (version >= 2 && in.getNumBytesRemaining() >= 9)
+    {
+        hasPos = in.readBool();
+        px = in.readInt();
+        py = in.readInt();
+    }
+
     const juce::ScopedLock sl (stateLock);
     savedUiStateJson      = uiJson;
     savedCustomDancesJson = dancesJson.isNotEmpty() ? dancesJson : "[]";
     savedCustomGlbName    = glbName;
     savedCustomGlbBytes   = std::move (glbBytes);
+    hasOverlayCenter      = hasPos;
+    savedOverlayX         = px;
+    savedOverlayY         = py;
 }
 
 juce::AudioProcessorEditor* TweenDanceAudioProcessor::createEditor()

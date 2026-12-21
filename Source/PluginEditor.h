@@ -24,8 +24,8 @@ private:
 
     void onUiEvent (const juce::String& eventName, const juce::var& payload, bool fromOverlay);
     void ensureFloatingWindow();
-    void popOutAt (juce::Point<int> screenPos);
-    void dockBack();
+    void positionOverlayDefault();
+    void updateOverlayVisibility();
     void applyFloatingOptions();
     juce::Point<int> getOverlayDimensions() const;
 
@@ -37,16 +37,16 @@ private:
     std::atomic<bool> mainPageReady { false };
     std::atomic<bool> floatPageReady { false };
 
-    bool isFloating = false;
+    bool overlayPositioned = false;
+    bool overlayVisible = true;
     bool isGrabbed = false;
-    bool grabStartedInFloat = false;
     bool clickThrough = false;
     bool keepInFront = true;
-    int  floatSize = 270;
+    bool onDesktop = true;
+    int  floatSize = 250;
     int  grabGraceTicks = 0;
 
-    juce::Point<int> grabOriginScreen { 0, 0 };
-    juce::Point<int> lastMouseScreen  { 0, 0 };
+    juce::Point<int> lastMouseScreen { 0, 0 };
     float dragVelX = 0.0f;
     float dragVelY = 0.0f;
 

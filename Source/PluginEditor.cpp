@@ -75,11 +75,21 @@ bool isLeftMouseButtonPhysicallyDown()
 {
     return (GetAsyncKeyState (VK_LBUTTON) & 0x8000) != 0;
 }
+
+bool isHostProcessForeground()
+{
+    HWND fg = GetForegroundWindow();
+    if (fg == nullptr)
+        return false;
+    DWORD fgPid = 0;
+    GetWindowThreadProcessId (fg, &fgPid);
+    return fgPid == GetCurrentProcessId();
+}
 #endif
 } // namespace
 
 // ==============================================================================
-// Transparent always-on-top desktop overlay hosting the detached 3D viewport
+// Transparent floating desktop window hosting the 3D character (no dock!)
 // ==============================================================================
 class TweenDanceAudioProcessorEditor::FloatingStageWindow : public juce::Component
 {
@@ -179,9 +189,9 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
         .withEventListener ("saveGlb",       bindEvt ("saveGlb"))
         .withEventListener ("grabStart",     bindEvt ("grabStart"))
         .withEventListener ("grabEnd",       bindEvt ("grabEnd"))
-        .withEventListener ("popOut",        bindEvt ("popOut"))
-        .withEventListener ("dock",          bindEvt ("dock"))
         .withEventListener ("overlayConfig", bindEvt ("overlayConfig"))
+        .withEventListener ("resetPos",      bindEvt ("resetPos"))
+        .withEventListener ("resizePanel",   bindEvt ("resizePanel"))
         .withResourceProvider ([safeThis] (const juce::String& url)
             -> std::optional<juce::WebBrowserComponent::Resource>
         {
@@ -197,7 +207,7 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
             juce::WebBrowserComponent::Options::WinWebView2{}
                 .withUserDataFolder (getSharedWebViewDataFolder())
                 .withBackgroundColour (isOverlayWindow ? juce::Colours::transparentBlack
-                                                       : juce::Colour (0xff23282d))
+                                                       : juce::Colour (0xff353c42))
                 .withStatusBarDisabled()
                 .withBuiltInErrorPageDisabled());
    #endif
@@ -206,20 +216,35 @@ TweenDanceAudioProcessorEditor::makeBaseWebOptions (bool isOverlayWindow)
 }
 
 // ==============================================================================
-// Main Plugin Editor
+// Main Plugin Editor (Compact Fruity-Dance-Style Control Panel — NO DOCK)
 // ==============================================================================
 TweenDanceAudioProcessorEditor::TweenDanceAudioProcessorEditor (TweenDanceAudioProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p)
 {
     setOpaque (true);
 
+    // Hydrate overlay window flags from persisted UI state before creating overlay
+    const auto savedUi = processorRef.getSavedUiStateJson();
+    if (savedUi.isNotEmpty())
+    {
+        const auto parsed = juce::JSON::parse (savedUi);
+        if (auto* obj = parsed.getDynamicObject())
+        {
+            if (obj->hasProperty ("visible"))      overlayVisible = static_cast<bool> (obj->getProperty ("visible"));
+            if (obj->hasProperty ("keepInFront"))  keepInFront    = static_cast<bool> (obj->getProperty ("keepInFront"));
+            if (obj->hasProperty ("onDesktop"))    onDesktop      = static_cast<bool> (obj->getProperty ("onDesktop"));
+            if (obj->hasProperty ("clickThrough")) clickThrough   = static_cast<bool> (obj->getProperty ("clickThrough"));
+            if (obj->hasProperty ("floatSize"))    floatSize      = std::clamp (static_cast<int> (obj->getProperty ("floatSize")), 150, 520);
+        }
+    }
+
     webView = std::make_unique<juce::WebBrowserComponent> (makeBaseWebOptions (false));
     addAndMakeVisible (*webView);
     webView->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
 
     setResizable (true, true);
-    setResizeLimits (760, 380, 1440, 920);
-    setSize (900, 455);
+    setResizeLimits (500, 232, 760, 620);
+    setSize (540, 246);
 
     startTimerHz (30);
 }
@@ -237,7 +262,7 @@ TweenDanceAudioProcessorEditor::~TweenDanceAudioProcessorEditor()
 
 void TweenDanceAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (juce::Colour (0xff23282d));
+    g.fillAll (juce::Colour (0xff353c42));
 }
 
 void TweenDanceAudioProcessorEditor::resized()
@@ -248,7 +273,7 @@ void TweenDanceAudioProcessorEditor::resized()
 
 void TweenDanceAudioProcessorEditor::visibilityChanged()
 {
-    if (! isVisible() && isGrabbed && ! isFloating)
+    if (! isVisible() && isGrabbed)
     {
         isGrabbed = false;
         dragVelX = 0.0f;
@@ -258,8 +283,6 @@ void TweenDanceAudioProcessorEditor::visibilityChanged()
 
 juce::Point<int> TweenDanceAudioProcessorEditor::getOverlayDimensions() const
 {
-    // Generous transparent margin (1.65x x 1.75x) paired with camera z=8.2 prevents edge clipping
-    // during high-energy bounces, wide limbs, and squash-and-stretch deformations.
     const int w = static_cast<int> (std::round (floatSize * 1.65));
     const int h = static_cast<int> (std::round (floatSize * 1.75));
     return { w, h };
@@ -274,30 +297,59 @@ void TweenDanceAudioProcessorEditor::ensureFloatingWindow()
     }
 }
 
-void TweenDanceAudioProcessorEditor::popOutAt (juce::Point<int> screenPos)
+void TweenDanceAudioProcessorEditor::positionOverlayDefault()
 {
     ensureFloatingWindow();
     if (floatingWindow == nullptr)
         return;
 
     const auto dims = getOverlayDimensions();
+    const auto edBounds = getScreenBounds();
+    const auto* disp = juce::Desktop::getInstance().getDisplays().getDisplayForRect (edBounds);
+    const auto area = disp != nullptr ? disp->userArea : juce::Rectangle<int> (0, 0, 1920, 1080);
+
+    int cx = 0, cy = 0;
+    if (processorRef.getSavedOverlayCenter (cx, cy) && area.expanded (100).contains (cx, cy))
+    {
+        // Restore user's previously dragged screen position
+    }
+    else
+    {
+        // Stand immediately to the left of the control panel (just like Fruity Dance!)
+        cx = edBounds.getX() - static_cast<int> (floatSize * 0.42f) - 18;
+        if (cx - dims.x / 2 < area.getX() - 40)
+            cx = edBounds.getRight() + static_cast<int> (floatSize * 0.42f) + 18;
+        cy = edBounds.getCentreY();
+    }
+
     floatingWindow->setSize (dims.x, dims.y);
-    floatingWindow->setTopLeftPosition (screenPos.x - dims.x / 2, screenPos.y - dims.y / 2);
+    floatingWindow->setTopLeftPosition (cx - dims.x / 2, cy - dims.y / 2);
     floatingWindow->setAlwaysOnTop (keepInFront);
     floatingWindow->setClickThrough (clickThrough && ! isGrabbed);
-    floatingWindow->setVisible (true);
-    floatingWindow->toFront (false);
-    isFloating = true;
+    overlayPositioned = true;
+    updateOverlayVisibility();
 }
 
-void TweenDanceAudioProcessorEditor::dockBack()
+void TweenDanceAudioProcessorEditor::updateOverlayVisibility()
 {
-    isFloating = false;
-    isGrabbed = false;
-    dragVelX = 0.0f;
-    dragVelY = 0.0f;
-    if (floatingWindow != nullptr)
-        floatingWindow->setVisible (false);
+    if (floatingWindow == nullptr || ! overlayPositioned)
+        return;
+
+    bool shouldShow = overlayVisible;
+   #if JUCE_WINDOWS
+    if (shouldShow && ! onDesktop)
+        shouldShow = isHostProcessForeground();
+   #endif
+
+    if (floatingWindow->isVisible() != shouldShow)
+    {
+        floatingWindow->setVisible (shouldShow);
+        if (shouldShow)
+        {
+            floatingWindow->setAlwaysOnTop (keepInFront);
+            floatingWindow->setClickThrough (clickThrough && ! isGrabbed);
+        }
+    }
 }
 
 void TweenDanceAudioProcessorEditor::applyFloatingOptions()
@@ -310,6 +362,7 @@ void TweenDanceAudioProcessorEditor::applyFloatingOptions()
     floatingWindow->setBounds (center.x - dims.x / 2, center.y - dims.y / 2, dims.x, dims.y);
     floatingWindow->setAlwaysOnTop (keepInFront);
     floatingWindow->setClickThrough (clickThrough && ! isGrabbed);
+    updateOverlayVisibility();
 }
 
 void TweenDanceAudioProcessorEditor::onUiEvent (const juce::String& eventName,
@@ -367,15 +420,11 @@ void TweenDanceAudioProcessorEditor::onUiEvent (const juce::String& eventName,
     if (eventName == "grabStart")
     {
         isGrabbed = true;
-        grabStartedInFloat = fromOverlay;
-        grabOriginScreen = mousePos;
         lastMouseScreen = mousePos;
         grabGraceTicks = 4;
         dragVelX = 0.0f;
         dragVelY = 0.0f;
-
-        ensureFloatingWindow();
-        if (isFloating && floatingWindow != nullptr)
+        if (floatingWindow != nullptr)
             floatingWindow->setClickThrough (false);
         return;
     }
@@ -385,28 +434,13 @@ void TweenDanceAudioProcessorEditor::onUiEvent (const juce::String& eventName,
         if (isGrabbed)
         {
             isGrabbed = false;
-            if (isFloating && isShowing() && getScreenBounds().contains (mousePos))
-                dockBack();
-            else if (isFloating && floatingWindow != nullptr)
+            if (floatingWindow != nullptr)
+            {
+                const auto c = floatingWindow->getBounds().getCentre();
+                processorRef.setSavedOverlayCenter (c.x, c.y);
                 floatingWindow->setClickThrough (clickThrough);
+            }
         }
-        return;
-    }
-
-    if (eventName == "popOut")
-    {
-        const auto edBounds = getScreenBounds();
-        const auto dims = getOverlayDimensions();
-        juce::Point<int> spawnPos (std::max (dims.x / 2 + 12, edBounds.getX() - floatSize / 2 - 20),
-                                   edBounds.getCentreY());
-        isGrabbed = false;
-        popOutAt (spawnPos);
-        return;
-    }
-
-    if (eventName == "dock")
-    {
-        dockBack();
         return;
     }
 
@@ -414,13 +448,31 @@ void TweenDanceAudioProcessorEditor::onUiEvent (const juce::String& eventName,
     {
         if (auto* obj = payload.getDynamicObject())
         {
-            if (obj->hasProperty ("onTop"))
-                keepInFront = static_cast<bool> (obj->getProperty ("onTop"));
-            if (obj->hasProperty ("clickThrough"))
-                clickThrough = static_cast<bool> (obj->getProperty ("clickThrough"));
-            if (obj->hasProperty ("floatSize"))
-                floatSize = std::clamp (static_cast<int> (obj->getProperty ("floatSize")), 150, 520);
+            if (obj->hasProperty ("visible"))      overlayVisible = static_cast<bool> (obj->getProperty ("visible"));
+            if (obj->hasProperty ("keepInFront"))  keepInFront    = static_cast<bool> (obj->getProperty ("keepInFront"));
+            if (obj->hasProperty ("onDesktop"))    onDesktop      = static_cast<bool> (obj->getProperty ("onDesktop"));
+            if (obj->hasProperty ("clickThrough")) clickThrough   = static_cast<bool> (obj->getProperty ("clickThrough"));
+            if (obj->hasProperty ("floatSize"))    floatSize      = std::clamp (static_cast<int> (obj->getProperty ("floatSize")), 150, 520);
             applyFloatingOptions();
+        }
+        return;
+    }
+
+    if (eventName == "resetPos")
+    {
+        processorRef.clearSavedOverlayCenter();
+        overlayVisible = true;
+        positionOverlayDefault();
+        return;
+    }
+
+    if (eventName == "resizePanel")
+    {
+        if (auto* obj = payload.getDynamicObject())
+        {
+            const int targetH = std::clamp (static_cast<int> (obj->getProperty ("height")), 232, 600);
+            if (isShowing() && std::abs (getHeight() - targetH) > 2)
+                setSize (getWidth(), targetH);
         }
         return;
     }
@@ -448,9 +500,6 @@ TweenDanceAudioProcessorEditor::getResource (const juce::String& url)
         rootObj->setProperty ("dances", juce::JSON::parse (processorRef.getSavedCustomDancesJson()));
         rootObj->setProperty ("hasCustomGlb", processorRef.hasSavedCustomGlb());
         rootObj->setProperty ("customGlbName", processorRef.getSavedCustomGlbName());
-        rootObj->setProperty ("keepInFront", keepInFront);
-        rootObj->setProperty ("clickThrough", clickThrough);
-        rootObj->setProperty ("floatSize", floatSize);
 
         const auto jsonOut = juce::JSON::toString (juce::var (rootObj), true);
         return juce::WebBrowserComponent::Resource {
@@ -504,6 +553,13 @@ void TweenDanceAudioProcessorEditor::timerCallback()
     if (isDestroying.load())
         return;
 
+    // Spawn & position the floating character beside the control panel as soon as FL Studio shows the editor
+    if (! overlayPositioned && isShowing() && getScreenBounds().getWidth() > 0)
+        positionOverlayDefault();
+
+    if (overlayPositioned)
+        updateOverlayVisibility();
+
     const auto mousePos = juce::Desktop::getInstance().getMainMouseSource().getScreenPosition().roundToInt();
 
     if (isGrabbed)
@@ -521,11 +577,12 @@ void TweenDanceAudioProcessorEditor::timerCallback()
             isGrabbed = false;
             dragVelX = 0.0f;
             dragVelY = 0.0f;
-
-            if (isFloating && isShowing() && getScreenBounds().contains (mousePos))
-                dockBack();
-            else if (isFloating && floatingWindow != nullptr)
+            if (floatingWindow != nullptr)
+            {
+                const auto c = floatingWindow->getBounds().getCentre();
+                processorRef.setSavedOverlayCenter (c.x, c.y);
                 floatingWindow->setClickThrough (clickThrough);
+            }
         }
         else
         {
@@ -535,16 +592,7 @@ void TweenDanceAudioProcessorEditor::timerCallback()
             dragVelY = dragVelY * 0.6f + std::clamp (rawVy, -60.0f, 60.0f) * 0.4f;
             lastMouseScreen = mousePos;
 
-            if (! isFloating && ! grabStartedInFloat && isShowing())
-            {
-                auto stageBounds = getScreenBounds();
-                stageBounds.setWidth (static_cast<int> (stageBounds.getWidth() * 0.36f));
-                const int dist = mousePos.getDistanceFrom (grabOriginScreen);
-                if (! stageBounds.contains (mousePos) || dist > 56)
-                    popOutAt (mousePos);
-            }
-
-            if (isFloating && floatingWindow != nullptr)
+            if (floatingWindow != nullptr)
             {
                 const int w = floatingWindow->getWidth();
                 const int h = floatingWindow->getHeight();
@@ -560,30 +608,27 @@ void TweenDanceAudioProcessorEditor::timerCallback()
     }
 
     const bool sendToMain  = (webView != nullptr && mainPageReady.load() && isShowing());
-    const bool sendToFloat = (floatingWindow != nullptr && isFloating && floatPageReady.load() && floatingWindow->isVisible());
+    const bool sendToFloat = (floatingWindow != nullptr && floatPageReady.load() && floatingWindow->isVisible());
 
     if (! sendToMain && ! sendToFloat)
         return;
 
     const auto s = processorRef.getTransportSnapshot();
-    const bool overDockZone = isFloating && isGrabbed && isShowing() && getScreenBounds().contains (mousePos);
 
     const juce::String js =
         "if(window.__onDAWState)window.__onDAWState({"
-        "isPlaying:"    + juce::String (s.isPlaying ? "true" : "false") + ","
-        "bpm:"          + juce::String (s.bpm, 3) + ","
-        "ppq:"          + juce::String (s.ppq, 6) + ","
-        "barStart:"     + juce::String (s.barStartPpq, 6) + ","
-        "barCount:"     + juce::String (s.barCount) + ","
-        "sigNum:"       + juce::String (s.timeSigNum) + ","
-        "sigDen:"       + juce::String (s.timeSigDen) + ","
-        "rms:"          + juce::String (s.rms, 4) + ","
-        "kick:"         + juce::String (s.kick, 4) + ","
-        "floating:"     + juce::String (isFloating ? "true" : "false") + ","
-        "grabbed:"      + juce::String (isGrabbed ? "true" : "false") + ","
-        "overDock:"     + juce::String (overDockZone ? "true" : "false") + ","
-        "vx:"           + juce::String (dragVelX, 2) + ","
-        "vy:"           + juce::String (dragVelY, 2) +
+        "isPlaying:" + juce::String (s.isPlaying ? "true" : "false") + ","
+        "bpm:"       + juce::String (s.bpm, 3) + ","
+        "ppq:"       + juce::String (s.ppq, 6) + ","
+        "barStart:"  + juce::String (s.barStartPpq, 6) + ","
+        "barCount:"  + juce::String (s.barCount) + ","
+        "sigNum:"    + juce::String (s.timeSigNum) + ","
+        "sigDen:"    + juce::String (s.timeSigDen) + ","
+        "rms:"       + juce::String (s.rms, 4) + ","
+        "kick:"      + juce::String (s.kick, 4) + ","
+        "grabbed:"   + juce::String (isGrabbed ? "true" : "false") + ","
+        "vx:"        + juce::String (dragVelX, 2) + ","
+        "vy:"        + juce::String (dragVelY, 2) +
         "});";
 
     if (sendToMain)

@@ -58,6 +58,11 @@ public:
     juce::String getSavedCustomGlbName() const;
     juce::MemoryBlock getSavedCustomGlbBytes() const;
 
+    // Remember overlay screen position across hide/reopen
+    void setSavedOverlayCenter (int x, int y);
+    bool getSavedOverlayCenter (int& outX, int& outY) const;
+    void clearSavedOverlayCenter();
+
 private:
     std::atomic<bool>    aIsPlaying   { false };
     std::atomic<double>  aBpm         { 128.0 };
@@ -78,6 +83,9 @@ private:
     juce::String savedCustomDancesJson { "[]" };
     juce::String savedCustomGlbName;
     juce::MemoryBlock savedCustomGlbBytes;
+    bool hasOverlayCenter = false;
+    int savedOverlayX = 0;
+    int savedOverlayY = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TweenDanceAudioProcessor)
 };
